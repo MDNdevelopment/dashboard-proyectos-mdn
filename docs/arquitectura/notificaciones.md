@@ -3,7 +3,7 @@
 ## Resumen
 - Centro in-app (campanita) + correos. Grupos:
   1. Asignación a tarea/proyecto/reunión → in-app + correo.
-  2. Fechas de cliente (aniversario empresa, aniversario MDN, cumpleaños de contacto) → solo in-app, a miembros de la línea + nivel 4.
+  2. Fechas de cliente (aniversario empresa, aniversario MDN, cumpleaños de contacto) → in-app, a miembros de la línea + nivel 4. El cumpleaños de contacto además va por correo el día exacto, solo a los miembros de la línea.
   3. Fechas de empleados (cumpleaños, aniversario de entrada) → solo in-app, a toda la empresa.
   4. Recordatorios de reunión (día previo + 1 h antes) → in-app + correo, a participantes.
   5. Cierres automáticos de campañas/ads (in-app, `email=false`) y de reportes mensuales (recordatorio + cierre).
@@ -35,14 +35,15 @@
 - `notify_meeting_attendees()` sobre `meetings.attendee_ids`: no excluye a nadie (el creador puede ser participante).
 
 ### Correo
-- Database Webhook de Supabase en INSERT sobre `notifications` con `email = true` → `notify-dispatch`. Aplica a `task_assigned`, `project_added`, `meeting_invite`, `meeting_reminder_day`, `meeting_reminder_hour`.
+- Database Webhook de Supabase en INSERT sobre `notifications` con `email = true` → `notify-dispatch`. Aplica a `task_assigned`, `project_added`, `meeting_invite`, `meeting_reminder_day`, `meeting_reminder_hour` y `client_contact_birthday` (solo el día exacto y solo a miembros de la línea; nivel 4 no miembro y el aviso de 3 días quedan in-app).
 
 ### Jobs `pg_cron` (todas SECURITY DEFINER, idempotentes vía `dedupe_key` + `ON CONFLICT DO NOTHING`)
 - **Fechas** — diario 08:00 Caracas (12:00 UTC), `enqueue_date_notifications()`.
   - Cliente: 3 días antes + el día. Empleado: solo el día exacto.
   - Destinatarios cliente: `notif_client_recipients()` = miembros de línea ∪ `access_level ≥ 4`, excluyendo `deleted_at`; `line_id` nulo → solo nivel 4.
   - Lee `metric_clients.anniversary_date`, `metric_clients.mdn_since`, `metric_clients.contacts[].birth_day/birth_month`, `users.birth_date`, `users.hire_date`; excluye usuarios archivados.
-  - Cada evento (cliente/contacto/empleado) en su propio `BEGIN/EXCEPTION`; cada corrida registra en `notif_cron_runs`.
+  - Cumpleaños de contacto: se agrupa por compañía + nombre normalizado del contacto, así que un mismo contacto en varias marcas genera UN aviso por persona que nombra las marcas. `dedupe_key` = `client_contact_birthday:<company>:<contacto>:<fecha>:<user>` (sin id de cliente). `birth_day`/`birth_month` se validan con regex antes del cast.
+  - Cada evento (cliente/grupo de contacto/empleado) en su propio `BEGIN/EXCEPTION`; cada corrida registra en `notif_cron_runs`.
 - **Recordatorios de reunión** — cada 15 min, `enqueue_meeting_reminders()`. Ventanas `[+24h, +24h15m)` y `[+1h, +1h15m)` sobre `meetings.starts_at` con `status='programada'`. `dedupe_key` incluye `starts_at` (reprogramar genera recordatorios nuevos).
 - **Cierre de campañas** — diario 07:00 Caracas (11:00 UTC), `enqueue_campaign_closures()`. `campaigns` y `paid_campaigns` con `end_date < hoy` (Caracas) y `status in ('Pendiente','En Curso')` → `status='Finalizado'`; en ads además `results_pending=true` (§2.10). In-app (`email=false`) a responsable + Marketing Managers vía `notif_campaign_recipients(company_id, responsable)` (match `lower(position_name)='marketing manager'`). `company_id` de táctica derivado de `assignee`/`created_by`. `dedupe_key` = `campaign_autoclosed:`/`ad_autoclosed:` + id + user_id.
 - **Cierre de reportes** — diario 07:30 Caracas (11:30 UTC), `enqueue_metric_report_closures()` (§2.5 "Cierre de reporte"). Solo días 1-5 del mes; recorre `metric_lines` no-generales sobre el mes anterior en `metric_reports`:
@@ -55,7 +56,7 @@
 
 ## Gotchas
 - Self-skip de tareas usa `auth.uid()`, no `created_by`: `created_by` se preserva al reasignar y no identifica al actor.
-- Datos sucios en fechas (p. ej. `contacts[].birth_day = ''`) llegaron a abortar el job entero y dejar a toda la empresa sin avisos semanas; por eso el aislamiento por evento. Al tocar `enqueue_date_notifications()` mantener ese aislamiento **y** el filtro de archivados (un parche previo lo regresionó). Versión vigente: `20260901000000_fix_notif_date_cron_hardening.sql`.
+- Datos sucios en fechas (p. ej. `contacts[].birth_day = ''`) llegaron a abortar el job entero y dejar a toda la empresa sin avisos semanas; por eso el aislamiento por evento. Al tocar `enqueue_date_notifications()` mantener ese aislamiento **y** el filtro de archivados (un parche previo lo regresionó). Versión vigente: `20261104150000_notif_contact_birthday_email.sql`.
 
 ## Conexiones
 - Tareas → Notificaciones: `tasks.assignee_ids`, `tasks.checklist`.

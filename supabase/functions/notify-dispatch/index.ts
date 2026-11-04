@@ -64,6 +64,7 @@ function buildEmailHtml(notif: NotificationRecord, firstName: string): string {
     meeting_invite:          `Te agregaron a una <strong>reunión</strong>:<br><em>${notif.body}</em>`,
     meeting_reminder_day:    `Tienes una reunión <strong>mañana</strong>:<br><em>${notif.body}</em>`,
     meeting_reminder_hour:   `Tu reunión empieza <strong>en 1 hora</strong>:<br><em>${notif.body}</em>`,
+    client_contact_birthday: `🎂 Hoy cumple años <strong>${notif.body.replace(/ cumple años hoy\.?$/, '')}</strong>. ¡No olvides felicitarle!`,
     report_close_reminder:  `${notif.body}`,
     report_autoclosed:      `${notif.body}`,
   }
@@ -117,6 +118,7 @@ function subjectForType(type: string, body: string): string {
     meeting_invite:          `Nueva reunión: ${body.slice(0, 60)}`,
     meeting_reminder_day:    `Recordatorio: reunión mañana — ${body.slice(0, 50)}`,
     meeting_reminder_hour:   `Recordatorio: reunión en 1 hora — ${body.slice(0, 50)}`,
+    client_contact_birthday: `🎂 Hoy cumple años: ${body.replace(/ cumple años hoy\.?$/, '').slice(0, 60)}`,
     report_close_reminder:  `Recordatorio: cierre de reporte — ${body.slice(0, 50)}`,
     report_autoclosed:      `Reporte cerrado automáticamente — ${body.slice(0, 50)}`,
   }
