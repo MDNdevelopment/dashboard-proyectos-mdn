@@ -1,347 +1,294 @@
-import { useState, useEffect, useCallback } from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useAutosave } from '../hooks/useAutosave'
 import { useCoalescedRefetch } from '../hooks/useCoalescedRefetch'
-import { ultimoDiaDelMesISO } from '../utils/finanzas'
 import { supabase } from '../supabase'
-import { loadClients, loadLines } from '../components/metricas/metricsApi'
-import {
-  loadMonth,
-  loadInvoices,
-  loadDistributions,
-  loadMonthTotals,
-  loadFxOperationsUpTo,
-  loadBsLedgerUpTo,
-  loadRates,
-  resolveRateBcv,
-} from '../components/finanzas/finanzasApi'
+import AutosaveStatus from '../components/metricas/AutosaveStatus'
 import MonthPeriodPicker, {
   thisMonthStr,
   monthStrToDate,
 } from '../components/common/MonthPeriodPicker'
 import DashboardView from '../components/finanzas/DashboardView'
-import FacturacionView from '../components/finanzas/FacturacionView'
-import ClientesView from '../components/finanzas/ClientesView'
-import DistribucionView from '../components/finanzas/DistribucionView'
-import PartidaView from '../components/finanzas/PartidaView'
-import MovimientosView from '../components/finanzas/MovimientosView'
+import LibroView from '../components/finanzas/LibroView'
+import * as api from '../components/finanzas/libroApi'
+import { filasCambiadas, fusionarFilas, PCTS_DEFAULT, VISTAS } from '../utils/finanzasLibro'
 
-const ALL_TABS = [
+const TABS = [
   { key: 'dashboard', label: 'Dashboard', path: '/finanzas' },
-  { key: 'facturacion', label: 'Facturación', path: '/finanzas/facturacion' },
-  { key: 'clientes', label: 'Clientes', path: '/finanzas/clientes' },
-  { key: 'distribucion', label: 'Distribución', path: '/finanzas/distribucion' },
-  { key: 'movimientos', label: 'Movimientos', path: '/finanzas/movimientos' },
+  ...VISTAS.map((v) => ({ ...v, path: `/finanzas/${v.key}` })),
 ]
 
-function tabCapability(key) {
-  return `finanzas.${key}`
-}
+const VACIO = { tablas: [], pcts: PCTS_DEFAULT }
 
-function pathToKey(pathname) {
-  if (pathname.startsWith('/finanzas/facturacion')) return 'facturacion'
-  if (pathname.startsWith('/finanzas/clientes')) return 'clientes'
-  if (pathname.startsWith('/finanzas/distribucion')) return 'distribucion'
-  if (pathname.startsWith('/finanzas/movimientos')) return 'movimientos'
-  return 'dashboard'
-}
-
-/**
- * Orquestador multi-tab del módulo Finanzas, calcado de EmpresaPage.jsx: filtra
- * tabs por capability y redirige si la ruta activa no está permitida. A
- * diferencia de Empresa, centraliza aquí la carga de datos del periodo activo
- * (mes seleccionado, facturas, distribuciones, cartera) porque todas las
- * pestañas — salvo Clientes — comparten el mismo mes de trabajo.
- */
 export default function FinanzasPage() {
   const { userProfile, can = () => true } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
-  const { partida } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
   const companyId = userProfile?.company_id
+  const userId = userProfile?.user_id
 
   const monthStr = searchParams.get('mes') || thisMonthStr()
-  const monthDate = monthStrToDate(monthStr)
-  const year = monthDate.getFullYear()
-  const month = monthDate.getMonth() + 1
+  const fecha = monthStrToDate(monthStr)
+  const year = fecha.getFullYear()
+  const month = fecha.getMonth() + 1
 
-  function setMonthStr(next) {
-    setSearchParams((prev) => {
-      const p = new URLSearchParams(prev)
-      p.set('mes', next)
-      return p
-    })
-  }
-
-  const tabs = ALL_TABS.filter((t) => can(tabCapability(t.key)))
-  const activeKey = pathToKey(location.pathname)
+  const activeKey = TABS.find((t) => t.path === location.pathname)?.key ?? 'dashboard'
+  // La tercera pestaña se llama como en la hoja: "Ganancia socio noviembre".
+  const nombreMes = fecha.toLocaleDateString('es-VE', { month: 'long' })
+  const tabs = TABS.filter((t) => can(`finanzas.${t.key}`)).map((t) =>
+    t.key === 'cuentas' ? { ...t, label: `${t.label} ${nombreMes}` } : t,
+  )
+  const canEdit = can('finanzas.libro.manage')
 
   useEffect(() => {
-    if (userProfile == null) return
-    if (!can(tabCapability(activeKey))) {
-      const firstAllowed = ALL_TABS.find((t) => can(tabCapability(t.key)))
-      navigate(firstAllowed ? firstAllowed.path : '/', { replace: true })
-    }
+    if (userProfile == null || can(`finanzas.${activeKey}`)) return
+    const primera = TABS.find((t) => can(`finanzas.${t.key}`))
+    navigate(primera ? primera.path : '/', { replace: true })
   }, [activeKey, can, navigate, userProfile])
 
-  const [finMonth, setFinMonth] = useState(undefined) // undefined=cargando, null=no abierto
-  const [invoices, setInvoices] = useState([])
-  const [distributions, setDistributions] = useState([])
-  const [monthTotals, setMonthTotals] = useState(null)
-  const [clients, setClients] = useState([])
-  const [lines, setLines] = useState([])
+  const [libro, setLibro] = useState(VACIO)
+  const [filas, setFilas] = useState([])
   const [loading, setLoading] = useState(true)
-  // Caja Bs y divisas son ACUMULADOS (§10 de la spec): no se cierran por mes,
-  // así que se cargan siempre `<= (year, month)`, aparte de invoices/distributions
-  // (que sí son del mes activo). rateBcv es la tasa vigente al último día del mes.
-  const [fxOperations, setFxOperations] = useState([])
-  const [bsLedger, setBsLedger] = useState([])
-  const [rates, setRates] = useState([])
-  const [rateBcv, setRateBcv] = useState(null)
+  const [error, setError] = useState(null)
+  const [abriendo, setAbriendo] = useState(false)
 
-  // `showLoading=false` para los refetch disparados por realtime (incluida la
-  // propia escritura a fin_rates al resolver la tasa BCV en vivo — ver
-  // resolveRateBcv() en finanzasApi.js): con `loading=true`, FacturacionView
-  // desmonta su contenido (early return "Cargando…", ver línea ~86), lo que
-  // desmonta InvoiceModal si estaba abierto y reinicia su estado (moneda vuelve
-  // a USD, tasa se pierde) — el usuario lo percibía como "se recarga el sitio"
-  // justo al elegir Bs. Los refetch de fondo actualizan los datos sin bloquear
-  // la vista; solo la carga inicial (mount) y las acciones explícitas del
-  // usuario (abrir mes, guardar) muestran el estado de carga.
-  const fetchPeriod = useCallback(
-    async (showLoading = true) => {
-      if (!companyId) return
-      if (showLoading) setLoading(true)
-      const { data: m } = await loadMonth(companyId, year, month)
-      setFinMonth(m ?? null)
-      if (m?.summaryOnly) {
-        const { data: totals } = await loadMonthTotals(m.id)
-        setMonthTotals(totals ?? null)
-        setInvoices([])
-        setDistributions([])
-      } else if (m) {
-        const [{ data: inv }, { data: dist }] = await Promise.all([
-          loadInvoices(m.id),
-          loadDistributions(m.id),
-        ])
-        setInvoices(inv ?? [])
-        setDistributions(dist ?? [])
-        setMonthTotals(null)
-      } else {
-        setInvoices([])
-        setDistributions([])
-        setMonthTotals(null)
+  const filasRef = useRef(filas)
+  filasRef.current = filas
+  const baseRef = useRef([]) // lo último que se sabe guardado, para fusionar
+  const mesRef = useRef(monthStr)
+  mesRef.current = monthStr
+  // Escrituras en curso y contador: una recarga que se cruza con una se descarta.
+  const escriturasRef = useRef({ version: 0, activas: 0, cola: Promise.resolve() })
+
+  const escribir = useCallback((fn) => {
+    const e = escriturasRef.current
+    e.version++
+    e.activas++
+    const p = e.cola.then(fn).finally(() => {
+      e.activas--
+      e.version++
+    })
+    e.cola = p.catch(() => {})
+    return p
+  }, [])
+
+  async function guardar(valor, previas) {
+    const mes = monthStr
+    const { error: err } = await escribir(() =>
+      api.guardarFilas(filasCambiadas(valor, previas), { companyId, userId }),
+    )
+    if (!err && mesRef.current === mes) baseRef.current = valor
+    return err ?? null
+  }
+
+  const { status, reset, retry } = useAutosave({
+    value: filas,
+    enabled: canEdit && !loading,
+    onSave: guardar,
+    contextKey: monthStr,
+  })
+
+  const cargar = useCallback(
+    async (inicial) => {
+      if (!companyId) return false
+      const antes = escriturasRef.current.version
+      const res = await api.loadLibroMes(companyId, year, month)
+      if (mesRef.current !== monthStr) return true
+      if (res.error) {
+        setError('No se pudo cargar el libro de este mes.')
+        if (inicial) setLoading(false)
+        return true
       }
-
-      const lastDayOfMonth = ultimoDiaDelMesISO(year, month)
-      const [{ data: fx }, { data: ledger }, { data: rts }, { data: rateInfo }] = await Promise.all(
-        [
-          loadFxOperationsUpTo(companyId, year, month),
-          loadBsLedgerUpTo(companyId, year, month),
-          loadRates(companyId),
-          resolveRateBcv(companyId, lastDayOfMonth),
-        ],
-      )
-      setFxOperations(fx ?? [])
-      setBsLedger(ledger ?? [])
-      setRates(rts ?? [])
-      setRateBcv(rateInfo ?? null)
-
-      if (showLoading) setLoading(false)
+      setLibro({ tablas: res.tablas, pcts: res.pcts })
+      const e = escriturasRef.current
+      if (!inicial && (e.activas > 0 || e.version !== antes)) return false
+      // Las filas de una tabla que otro eliminó no se conservan: no podrían guardarse.
+      const ids = new Set(res.tablas.map((t) => t.id))
+      const siguientes = inicial
+        ? res.filas
+        : fusionarFilas(filasRef.current, baseRef.current, res.filas).filter((f) =>
+            ids.has(f.tablaId),
+          )
+      baseRef.current = res.filas
+      reset(res.filas)
+      setFilas(siguientes)
+      if (inicial) setLoading(false)
+      return true
     },
-    [companyId, year, month],
+    [companyId, year, month, monthStr, reset],
   )
 
-  const fetchBase = useCallback(async () => {
-    if (!companyId) return
-    const [{ data: cl }, { data: ln }] = await Promise.all([
-      loadClients(companyId),
-      loadLines(companyId),
-    ])
-    setClients(cl ?? [])
-    setLines(ln ?? [])
-  }, [companyId])
-
   useEffect(() => {
-    fetchBase()
-  }, [fetchBase])
+    setLoading(true)
+    setError(null)
+    setLibro(VACIO)
+    setFilas([])
+    baseRef.current = []
+    reset(null)
+    cargar(true)
+  }, [cargar, reset])
 
-  useEffect(() => {
-    fetchPeriod()
-  }, [fetchPeriod])
-
-  const scheduleRefetch = useCoalescedRefetch(() => fetchPeriod(false))
+  const recargar = useCoalescedRefetch(async () => {
+    if (!(await cargar(false))) recargar()
+  })
 
   useEffect(() => {
     if (!companyId) return
-    // Una sola recarga por ráfaga de eventos (ver useCoalescedRefetch): un
-    // `.insert([...])` de 67 facturas emite 67 eventos —Postgres notifica por
-    // fila— y antes cada uno recargaba el periodo entero (~7 consultas), así que
-    // preparar un mes costaba ~470 requests por sesión abierta.
-    //
-    // `backgroundRefetch` sigue siendo un wrapper y no `fetchPeriod` a secas:
-    // Supabase invoca el callback con el payload del cambio como argumento, y
-    // sin el wrapper ese payload (truthy) caería en el parámetro `showLoading`
-    // reactivando el "Cargando…" que se quería evitar.
-    const backgroundRefetch = () => scheduleRefetch()
-    const channel = supabase
-      .channel('finanzas-view')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'fin_months' },
-        backgroundRefetch,
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'fin_invoices' },
-        backgroundRefetch,
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'fin_payments' },
-        backgroundRefetch,
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'fin_distributions' },
-        backgroundRefetch,
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'fin_month_totals' },
-        backgroundRefetch,
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'fin_fx_operations' },
-        backgroundRefetch,
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'fin_bs_ledger' },
-        backgroundRefetch,
-      )
-      // OJO: `fin_rates` NO va aquí, a propósito. Su único escritor en el flujo
-      // normal es resolveRateBcv(), que corre DENTRO de fetchPeriod — escuchar
-      // una tabla que solo escribe la propia recarga es un bucle por
-      // construcción (recarga → upsert de la tasa → evento → recarga…). Cada
-      // fetchPeriod ya relee la tasa por su cuenta; lo único que se pierde es
-      // ver en vivo la tasa que cargó otro usuario, y eso llega igual con
-      // cualquier otro cambio del módulo.
-      .subscribe()
+    const channel = supabase.channel('finanzas-libro')
+    for (const table of ['fin_libro_tablas', 'fin_libro_filas', 'fin_libro_meses']) {
+      channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => recargar())
+    }
+    channel.subscribe()
     return () => {
-      scheduleRefetch.cancel()
+      recargar.cancel()
       supabase.removeChannel(channel)
     }
-  }, [companyId, fetchPeriod, scheduleRefetch])
+  }, [companyId, monthStr, recargar])
 
   if (!userProfile) return null
 
-  const canManageFacturacion = can('finanzas.facturacion.manage')
-  const canManageCobros = can('finanzas.cobros.manage')
-  const canManageDistribucion = can('finanzas.distribucion.manage')
-  const canCerrarMes = can('finanzas.cerrar_mes')
-  const canManagePartidas = can('finanzas.partidas.manage')
-  // Editar lo económico de un cliente (mensualidad, día de pago, intercambio,
-  // impuestos). Desde 20260929170000 es el único camino: ni siquiera
-  // empresa.clientes.manage alcanza, y la base lo hace cumplir con un trigger.
-  const canManageClientes = can('finanzas.clientes.manage')
+  const onCambiar = (cambiadas) =>
+    setFilas((actuales) => {
+      const porId = new Map(cambiadas.map((f) => [f.id, f]))
+      const mezcla = actuales.map((f) => porId.get(f.id) ?? f)
+      const existentes = new Set(actuales.map((f) => f.id))
+      return [...mezcla, ...cambiadas.filter((f) => !existentes.has(f.id))]
+    })
 
-  const shared = {
+  async function ejecutar(promesa, mensaje) {
+    setError(null)
+    const { error: err } = await promesa
+    if (err) setError(mensaje)
+    await cargar(false)
+  }
+
+  function onBorrar(fila) {
+    const sin = (lista) => lista.filter((f) => f.id !== fila.id)
+    baseRef.current = sin(baseRef.current)
+    // Una carta borrada deja de contar en los cobros que la tenían marcada.
+    setFilas((actuales) =>
+      sin(actuales).map((f) =>
+        f.carteraIds.includes(fila.id)
+          ? { ...f, carteraIds: f.carteraIds.filter((id) => id !== fila.id) }
+          : f,
+      ),
+    )
+    escribir(() => api.borrarFila(fila.id)).then(({ error: err }) => {
+      if (err) {
+        setError('No se pudo eliminar la fila.')
+        cargar(false)
+      }
+    })
+  }
+
+  async function onAbrirMes() {
+    setAbriendo(true)
+    await ejecutar(api.abrirMes({ companyId, year, month }), 'No se pudo abrir el mes.')
+    setAbriendo(false)
+  }
+
+  const orden = () => libro.tablas.reduce((m, t) => Math.max(m, Number(t.orden)), 0) + 1
+
+  const vistaProps = {
     companyId,
     year,
     month,
-    monthStr,
-    finMonth,
-    invoices,
-    distributions,
-    monthTotals,
-    clients,
-    lines,
-    loading,
-    refetch: fetchPeriod,
-    userProfile,
-    fxOperations,
-    bsLedger,
-    rates,
-    rateBcv,
+    tablas: libro.tablas,
+    filas,
+    pcts: libro.pcts,
   }
 
   return (
-    <main className="flex-1 overflow-y-auto main-bg h-screen">
-      <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-8">
-        <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-          <div>
-            <h1 className="text-[26px] font-bold text-[#111] leading-tight">Finanzas</h1>
-            <p className="text-[15px] text-[#888] mt-0.5">
-              Facturación, cobranza y reparto en partidas
-            </p>
-          </div>
-          {activeKey !== 'clientes' && (
-            <MonthPeriodPicker value={monthStr} onChange={setMonthStr} />
-          )}
+    <div className="main-bg min-h-full p-4 md:p-6">
+      {/* El libro usa todo el ancho: sus tablas van en columnas. */}
+      <div className={`min-w-0 space-y-4 ${activeKey === 'dashboard' ? 'max-w-6xl mx-auto' : ''}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[24px] font-bold text-[#111]">Finanzas</h1>
+          <MonthPeriodPicker
+            value={monthStr}
+            onChange={(next) =>
+              setSearchParams((prev) => {
+                const p = new URLSearchParams(prev)
+                p.set('mes', next)
+                return p
+              })
+            }
+          />
         </div>
 
-        <div className="flex flex-wrap gap-1 bg-white border border-[#e0ddd4] rounded-xl p-1 mb-6 w-fit">
-          {tabs.map((tab) => (
+        <nav className="flex gap-1 overflow-x-auto">
+          {tabs.map((t) => (
             <button
-              key={tab.key}
-              onClick={() => navigate(`${tab.path}?mes=${monthStr}`)}
-              className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-[14px] font-semibold transition-all ${
-                activeKey === tab.key
-                  ? 'bg-[#111] text-white'
-                  : 'text-[#666] hover:text-[#111] hover:bg-[#f5f3eb]'
+              key={t.key}
+              type="button"
+              onClick={() => navigate({ pathname: t.path, search: location.search })}
+              aria-current={t.key === activeKey ? 'page' : undefined}
+              className={`px-4 py-2 rounded-xl text-[14px] font-semibold whitespace-nowrap ${
+                t.key === activeKey ? 'bg-[#FFB800] text-[#111]' : 'text-[#666] hover:bg-white'
               }`}
             >
-              {tab.label}
+              {t.label}
             </button>
           ))}
-        </div>
+        </nav>
 
-        {activeKey === 'dashboard' && can('finanzas.dashboard') && (
-          <DashboardView {...shared} canCerrarMes={canCerrarMes} />
+        {error && (
+          <p role="alert" className="text-[13px] text-red-600">
+            {error}
+          </p>
         )}
 
-        {activeKey === 'facturacion' && can('finanzas.facturacion') && (
-          <FacturacionView
-            {...shared}
-            canManage={canManageFacturacion}
-            canManageCobros={canManageCobros}
-            userId={userProfile?.user_id}
-          />
-        )}
-
-        {activeKey === 'clientes' && can('finanzas.clientes') && (
-          <ClientesView
-            clients={clients}
-            lines={lines}
-            loading={loading}
-            canManage={canManageClientes}
-            // La cartera se carga en fetchBase, no en fetchPeriod (no es por
-            // mes): tras editar un cliente hay que recargar esa, no el periodo.
-            refetch={fetchBase}
-          />
-        )}
-
-        {activeKey === 'distribucion' &&
-          can('finanzas.distribucion') &&
-          (partida ? (
-            <PartidaView {...shared} partida={partida} canManage={canManageDistribucion} />
-          ) : (
-            <DistribucionView
-              {...shared}
-              canManage={canManageDistribucion}
-              canCerrarMes={canCerrarMes}
-              canManagePartidas={canManagePartidas}
+        {loading ? (
+          <p className="text-[14px] text-[#888]">Cargando…</p>
+        ) : libro.tablas.length === 0 ? (
+          <div className="bg-white border border-[#e0ddd4] rounded-2xl p-8 text-center">
+            <p className="text-[15px] text-[#555] mb-4">Este mes todavía no tiene libro.</p>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={onAbrirMes}
+                disabled={abriendo}
+                className="px-4 py-2 rounded-xl bg-[#FFB800] text-[#111] font-bold text-[14px] disabled:opacity-50"
+              >
+                {abriendo ? 'Preparando…' : 'Empezar este mes'}
+              </button>
+            )}
+          </div>
+        ) : activeKey === 'dashboard' ? (
+          <DashboardView {...vistaProps} />
+        ) : (
+          <>
+            <LibroView
+              key={`${activeKey}-${monthStr}`}
+              {...vistaProps}
+              vista={activeKey}
+              canEdit={canEdit}
+              onCambiar={onCambiar}
+              onBorrar={onBorrar}
+              onError={setError}
+              onGuardarPcts={(pcts) =>
+                ejecutar(
+                  api.guardarPcts({ companyId, year, month, pcts }),
+                  'No se pudo guardar el %.',
+                )
+              }
+              onCrearTabla={(vista, titulo) =>
+                ejecutar(
+                  api.crearTabla({ companyId, year, month, vista, titulo, orden: orden() }),
+                  'No se pudo crear la tabla.',
+                )
+              }
+              onRenombrarTabla={(id, titulo) =>
+                ejecutar(api.renombrarTabla(id, titulo), 'No se pudo renombrar la tabla.')
+              }
+              onBorrarTabla={(id) => ejecutar(api.borrarTabla(id), 'No se pudo eliminar la tabla.')}
             />
-          ))}
-
-        {/* Solo lectura: no recibe ninguna capability de escritura. */}
-        {activeKey === 'movimientos' && can('finanzas.movimientos') && (
-          <MovimientosView {...shared} />
+            <AutosaveStatus status={status} onRetry={retry} readOnly={!canEdit} />
+          </>
         )}
       </div>
-    </main>
+    </div>
   )
 }

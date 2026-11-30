@@ -361,57 +361,29 @@ createRoot(document.getElementById('root')).render(
             />
 
             {/* Finanzas */}
-            <Route
-              path="/finanzas"
-              element={
-                <RequireModule moduleKey="finanzas">
-                  <FinanzasPage />
-                </RequireModule>
-              }
-            />
-            <Route
-              path="/finanzas/facturacion"
-              element={
-                <RequireModule moduleKey="finanzas">
-                  <FinanzasPage />
-                </RequireModule>
-              }
-            />
-            <Route
-              path="/finanzas/clientes"
-              element={
-                <RequireModule moduleKey="finanzas">
-                  <FinanzasPage />
-                </RequireModule>
-              }
-            />
-            <Route
-              path="/finanzas/distribucion"
-              element={
-                <RequireModule moduleKey="finanzas">
-                  <FinanzasPage />
-                </RequireModule>
-              }
-            />
-            <Route
-              path="/finanzas/distribucion/:partida"
-              element={
-                <RequireModule moduleKey="finanzas">
-                  <FinanzasPage />
-                </RequireModule>
-              }
-            />
-            <Route
-              path="/finanzas/movimientos"
-              element={
-                <RequireModule moduleKey="finanzas">
-                  <FinanzasPage />
-                </RequireModule>
-              }
-            />
-            {/* Tabs retiradas (Divisas, antes "Caja Bs", y Por cobrar): se redirigen al
-                Dashboard para no dejar enlaces guardados en una página vacía. */}
-            {['/finanzas/divisas', '/finanzas/caja-bs', '/finanzas/por-cobrar'].map((path) => (
+            {['/finanzas', '/finanzas/relacion', '/finanzas/distribucion', '/finanzas/cuentas'].map(
+              (path) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={
+                    <RequireModule moduleKey="finanzas">
+                      <FinanzasPage />
+                    </RequireModule>
+                  }
+                />
+              ),
+            )}
+            {/* Tabs del Finanzas anterior: al Dashboard, para no dejar enlaces guardados vacíos. */}
+            {[
+              '/finanzas/facturacion',
+              '/finanzas/clientes',
+              '/finanzas/distribucion/:partida',
+              '/finanzas/movimientos',
+              '/finanzas/divisas',
+              '/finanzas/caja-bs',
+              '/finanzas/por-cobrar',
+            ].map((path) => (
               <Route key={path} path={path} element={<FinanzasRedirect />} />
             ))}
 

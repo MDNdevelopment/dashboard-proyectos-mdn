@@ -44,8 +44,7 @@ con estilos distintos, y sin la descripción la gente elige a ciegas. El menú v
 `createPortal` con posición `fixed` y abre hacia arriba si no hay espacio abajo (mismo
 patrón y mismas razones que `StatusPill`), con `max-height` y scroll interno para no
 crecer sin límite. Props: `value` (key), `options` (`[{key, label, description}]`),
-`onChange(key)`, `placeholder`, `ariaLabel`, `disabled`. Primer consumidor: el "¿En qué?"
-de `PagoPartidaModal.jsx` (ver **Rubros de gasto** en el módulo Finanzas).
+`onChange(key)`, `placeholder`, `ariaLabel`, `disabled`. Consumidores: `TacticasBase`, `SubscriptionModal`.
 
 ## Componente compartido de estado — `StatusPill`
 

@@ -73,19 +73,12 @@ Gotcha: el seed `20260706000002` nunca se aplicó en prod; los defaults de prod 
 - `leads` — módulo Leads — `min_level 3`.
 - `leads.manage` — cambiar estado de un lead — `min_level 3`.
 
-**Finanzas** (todas `min_level 4`, seed `20260914202422_create_finanzas.sql`)
-- `finanzas` — módulo (facturación real, cobranza, reparto en partidas).
-- `finanzas.dashboard` — Dashboard.
-- `finanzas.facturacion` — tab Facturación.
-- `finanzas.clientes` — tab Clientes (solo lectura financiera).
-- `finanzas.distribucion` — Distribución y drill-down de Partida.
-- `finanzas.movimientos` — Movimientos (diario consolidado, solo lectura).
-- `finanzas.divisas` — sin uso: la tab Divisas se retiró de la UI; la fila en `module_permissions` queda sin efecto.
-- `finanzas.facturacion.manage` — crear/editar/eliminar facturación.
-- `finanzas.cobros.manage` — registrar/quitar cobros y abonos.
-- `finanzas.distribucion.manage` — registrar distribuciones y pagos de partida.
-- `finanzas.cerrar_mes` — cerrar mes activo y abrir el siguiente.
+**Finanzas** (mismas reglas que `finanzas`; ajustables en Accesos)
+- `finanzas` — módulo y lectura del libro.
+- `finanzas.dashboard`, `finanzas.relacion`, `finanzas.distribucion`, `finanzas.cuentas` — tabs.
+- `finanzas.libro.manage` — llenar y editar el libro (también en RLS).
 - `finanzas.clientes.manage` — modificar datos económicos del cliente (mensualidad, día de pago, intercambio). **Único camino**: `empresa.clientes.manage` no alcanza; lo impone un trigger en `metric_clients`. Prod: nivel ≥ 4, departamento Administración, un usuario puntual y nivel ≥ 3 (`20261104120100_finanzas_clientes_manage_nivel3.sql`), así las jefas nivel 3 editan todo el cliente desde `ClientModal`.
+- `finanzas.facturacion*`, `.cobros.manage`, `.distribucion.manage`, `.cerrar_mes`, `.partidas.manage`, `.movimientos`, `.clientes`, `.divisas`: sin UI; solo quedan en la RLS de las tablas históricas.
 
 #### Audiovisual: edición de pautas y piezas
 - Edición de piezas = `canEditPiezasForPauta` (`src/utils/audiovisual.js`): `audiovisual.coordina`, recurso asignado (`av_pautas.recurso_ids`), `audiovisual.pautas.gestion`, o jefa de la línea de la pauta (`leadLineIds`, derivado con `leadLineIdsFor(lines, userId)` desde `lines[].lead_user_id` de `loadLines`).

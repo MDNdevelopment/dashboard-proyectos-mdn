@@ -204,22 +204,15 @@ export const MODULES = [
     key: 'finanzas',
     label: 'Finanzas',
     routePrefix: '/finanzas',
-    description: 'Facturación real de la agencia, cobranza y reparto en partidas',
+    description: 'Libro de ingresos y egresos de la agencia',
     tabs: [
       { key: 'dashboard', label: 'Dashboard' },
-      { key: 'facturacion', label: 'Facturación' },
-      { key: 'clientes', label: 'Clientes' },
+      { key: 'relacion', label: 'Relación' },
       { key: 'distribucion', label: 'Distribución' },
-      { key: 'movimientos', label: 'Movimientos' },
+      { key: 'cuentas', label: 'Ganancia socio' },
     ],
     manageActions: [
-      { key: 'finanzas.facturacion.manage', label: 'Crear / editar / eliminar facturación' },
-      { key: 'finanzas.cobros.manage', label: 'Registrar / quitar cobros y abonos' },
-      { key: 'finanzas.distribucion.manage', label: 'Registrar distribuciones y pagos de partida' },
-      { key: 'finanzas.cerrar_mes', label: 'Cerrar el mes y abrir el siguiente' },
-      // Ya existía en la BD (migración 20260918205117) y se usa en FinanzasPage.jsx,
-      // pero faltaba en esta lista — no era editable desde Empresa → Accesos.
-      { key: 'finanzas.partidas.manage', label: 'Editar el % de reparto del mes' },
+      { key: 'finanzas.libro.manage', label: 'Llenar y editar el libro' },
       {
         key: 'finanzas.clientes.manage',
         label: 'Editar mensualidad, intercambio e impuestos de los clientes',
