@@ -5,7 +5,7 @@ import { vi } from 'vitest'
 import LibroTabla from '../components/finanzas/LibroTabla'
 import { nuevaFila } from '../utils/finanzasLibro'
 
-function Banco({ inicial, espia = () => {}, canEdit = true, rol = 'gasto' }) {
+function Banco({ inicial, espia = () => {}, canEdit = true, rol = 'libre' }) {
   const [filas, setFilas] = useState(inicial)
   return (
     <LibroTabla
@@ -69,25 +69,30 @@ describe('LibroTabla', () => {
   })
 
   it('pegar fecha, descripción y $ como en la hoja deja el monto en $', () => {
-    render(<Banco inicial={unaFila()} />)
+    render(<Banco rol="gasto" inicial={unaFila()} />)
     fireEvent.paste(screen.getByLabelText('Fecha, fila 1'), {
       clipboardData: { getData: () => '05/11\tGASOLINA VAN\t$29,05\n' },
     })
     expect(screen.getByLabelText('$, fila 1')).toHaveValue('29,05')
-    expect(screen.getByLabelText('Bs, fila 1')).toHaveValue('')
+    expect(screen.queryByLabelText('Bs, fila 1')).not.toBeInTheDocument()
   })
 
-  it('al escribir Bs en una fila nueva usa la última tasa de la tabla', async () => {
+  it('la celda $ de un monto en Bs muestra la fórmula al enfocarla, como en la hoja', async () => {
     const user = userEvent.setup()
-    const filas = [
-      { ...nuevaFila('t', 1), descripcion: 'A', montoBs: 100, tasa: 10, montoUsd: 10 },
-      { ...nuevaFila('t', 2), descripcion: 'B' },
-    ]
-    render(<Banco inicial={filas} />)
-    await user.click(screen.getByLabelText('Bs, fila 2'))
-    await user.keyboard('500')
+    const espia = vi.fn()
+    render(
+      <Banco
+        rol="gasto"
+        espia={espia}
+        inicial={unaFila({ montoBs: 1500, tasa: 889.57, montoUsd: 1.6862 })}
+      />,
+    )
+    const usd = screen.getByLabelText('$, fila 1')
+    await user.click(usd)
+    expect(usd).toHaveValue('=1500/889,57')
     await user.tab()
-    expect(screen.getByLabelText('$, fila 2')).toHaveValue('50')
+    expect(usd).toHaveValue('1,69')
+    expect(espia).not.toHaveBeenCalled()
   })
 
   it('salir de una celda sin cambiarla no escribe nada', async () => {

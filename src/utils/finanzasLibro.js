@@ -10,41 +10,45 @@ export const VISTAS = [
   { key: 'cuentas', label: 'Ganancia socio' },
 ]
 
-// El orden de $, Bs y saldo es el de la hoja, para que pegar un bloque caiga en su sitio.
+// Columnas y orden de la hoja. En la celda $ se escribe "=Bs/tasa", como allá;
+// las tablas que se crean con "+ Tabla" sí muestran Bs, tasa y nota.
 const LIBRE = ['fecha', 'descripcion', 'usd', 'bs', 'tasa', 'nota']
-const CUENTA = ['fecha', 'descripcion', 'bs', 'usd', 'saldo', 'tasa', 'nota']
-// Ganancia y Socios se llevan como una cuenta: es la pestaña "Ganancia socio".
-const PARTIDA = CUENTA
+// Ganancia y Socios tal como van en la pestaña "Ganancia socio".
+const PARTIDA = ['fecha', 'descripcion', 'bs', 'usd', 'saldo']
 
 /** Columnas de cada tipo de tabla. */
 export const COLUMNAS_POR_ROL = {
-  cartera: ['descripcion', 'usd', 'pct', 'nota'],
-  cobro_bs: ['descripcion', 'bs', 'cubre', 'pct', 'nota'],
-  cobro_divisa: ['descripcion', 'usd', 'cubre', 'pct', 'nota'],
-  campana: ['descripcion', 'bs', 'usd', 'nota'],
-  ingreso_extra: ['fecha', 'descripcion', 'usd', 'nota'],
+  cartera: ['descripcion', 'usd', 'pct'],
+  cobro_bs: ['descripcion', 'bs', 'cubre', 'pct'],
+  cobro_divisa: ['descripcion', 'usd', 'cubre', 'pct'],
+  campana: ['descripcion', 'bs', 'usd'],
   ganancia: PARTIDA,
   socios: PARTIDA,
-  gasto: ['fecha', 'descripcion', 'usd', 'bs', 'tasa', 'nota'],
-  cuenta_ganancia: CUENTA,
-  cuenta_socios: CUENTA,
+  gasto: ['fecha', 'descripcion', 'usd'],
+  cuenta_ganancia: ['fecha', 'descripcion', 'usd'],
   libre: LIBRE,
+}
+
+/** Encabezados de columna que la hoja nombra distinto. */
+export const ENCABEZADOS_POR_ROL = {
+  cartera: { descripcion: 'Cliente', usd: 'Monto' },
+  cobro_bs: { descripcion: 'Cliente', bs: 'Monto' },
+  cobro_divisa: { descripcion: 'Cliente', usd: 'Monto' },
+  campana: { descripcion: 'Cliente', bs: 'Monto' },
 }
 
 export const columnasDe = (rol) => COLUMNAS_POR_ROL[rol] ?? LIBRE
 
 /** Tablas que trae un mes nuevo (las mismas de la hoja). */
 export const PLANTILLA = [
-  { vista: 'relacion', rol: 'cartera', titulo: 'Cartera de clientes' },
-  { vista: 'relacion', rol: 'cobro_bs', titulo: 'Cobrado en bolívares' },
-  { vista: 'relacion', rol: 'cobro_divisa', titulo: 'Cobrado en divisa' },
+  { vista: 'relacion', rol: 'cartera', titulo: 'Clientes' },
+  { vista: 'relacion', rol: 'cobro_bs', titulo: 'Bolívares' },
+  { vista: 'relacion', rol: 'cobro_divisa', titulo: 'Divisa' },
   { vista: 'relacion', rol: 'campana', titulo: 'Campañas' },
-  { vista: 'relacion', rol: 'ingreso_extra', titulo: 'Ingresos extra' },
-  { vista: 'distribucion', rol: 'ganancia', titulo: 'Ganancia (10%)' },
-  { vista: 'distribucion', rol: 'socios', titulo: 'Socios (18%)' },
-  { vista: 'distribucion', rol: 'gasto', titulo: 'Gastos generales (72%)' },
-  { vista: 'cuentas', rol: 'cuenta_ganancia', titulo: 'Saldo de ganancia' },
-  { vista: 'cuentas', rol: 'cuenta_socios', titulo: 'Saldo de socios' },
+  { vista: 'distribucion', rol: 'ganancia', titulo: '10% Ganancia' },
+  { vista: 'distribucion', rol: 'socios', titulo: '18% Socio' },
+  { vista: 'distribucion', rol: 'gasto', titulo: '72% Gastos Generales' },
+  { vista: 'cuentas', rol: 'cuenta_ganancia', titulo: 'Ganancia' },
 ]
 
 export const PCTS_DEFAULT = { gastos: 72, socios: 18, ganancia: 10 }
@@ -346,8 +350,6 @@ export function resumenMes(tablas, filas, pcts = PCTS_DEFAULT) {
     ganancia: sumar(de('ganancia')),
     socios: sumar(de('socios')),
     cuentaGanancia: sumar(de('cuenta_ganancia')),
-    cuentaSocios: sumar(de('cuenta_socios')),
-    ingresosExtra: sumar(de('ingreso_extra')),
   }
 }
 

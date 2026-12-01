@@ -3,16 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({
-  loadClients: vi.fn(),
-  loadMesAnterior: vi.fn(),
-  loadTendencia: vi.fn(),
-}))
-vi.mock('../components/metricas/metricsApi', () => ({ loadClients: mocks.loadClients }))
-vi.mock('../components/finanzas/libroApi', () => ({
-  loadMesAnterior: mocks.loadMesAnterior,
-  loadTendencia: mocks.loadTendencia,
-}))
+const mocks = vi.hoisted(() => ({ loadTendencia: vi.fn() }))
+vi.mock('../components/finanzas/libroApi', () => ({ loadTendencia: mocks.loadTendencia }))
 
 import LibroView from '../components/finanzas/LibroView'
 import DashboardView from '../components/finanzas/DashboardView'
@@ -22,63 +14,48 @@ const tabla = (rol, vista) => ({ id: rol, rol, vista, titulo: rol, year: 2026, m
 const fila = (tablaId, extra) => ({ ...nuevaFila(tablaId, 1), ...extra })
 const tablas = [tabla('cartera', 'relacion'), tabla('cuenta_ganancia', 'cuentas')]
 const cartera = [
-  fila('cartera', { id: 'c1', descripcion: 'MARCA A', montoUsd: 850, clientId: 'k1' }),
+  fila('cartera', { id: 'c1', descripcion: 'MARCA A', montoUsd: 850 }),
   fila('cartera', { id: 'c2', descripcion: 'MARCA B', montoUsd: 150 }),
 ]
-const cliente = (id, name, extra) => ({ id, name, mdn_since: '2024-01-01', ...extra })
 
 function pintar(vista, props) {
-  const onCambiar = vi.fn()
   render(
     <LibroView
       vista={vista}
-      companyId="co"
       year={2026}
-      month={11}
       tablas={tablas}
       filas={cartera}
       pcts={PCTS_DEFAULT}
       canEdit
-      onCambiar={onCambiar}
+      onCambiar={vi.fn()}
       onBorrar={vi.fn()}
-      onError={vi.fn()}
       {...props}
     />,
   )
-  return onCambiar
 }
 
+const titulos = () => screen.getAllByRole('heading').map((h) => h.textContent)
+
 beforeEach(() => {
-  mocks.loadClients.mockResolvedValue({
-    data: [
-      cliente('k1', 'MARCA A', { monthly_fee: 850 }),
-      cliente('k2', 'marca b', { monthly_fee: 150 }),
-      cliente('k3', 'MARCA D', { monthly_fee: '900' }),
-      cliente('k4', 'CANJE', { es_intercambio: true }),
-    ],
-  })
-  mocks.loadMesAnterior.mockResolvedValue({
-    error: null,
-    tablas: [tabla('cuenta_ganancia', 'cuentas')],
-    filas: [fila('cuenta_ganancia', { montoUsd: 100 }), fila('cuenta_ganancia', { montoUsd: -30 })],
-  })
   mocks.loadTendencia.mockResolvedValue({ tablas: [], filas: [], error: null })
 })
 
 describe('LibroView', () => {
-  it('trae de Empresa solo las marcas que faltan y sin intercambio', async () => {
-    const user = userEvent.setup()
-    const onCambiar = pintar('relacion')
-    await waitFor(() => expect(mocks.loadClients).toHaveBeenCalled())
-    await user.click(screen.getByRole('button', { name: 'Traer de Empresa → Clientes' }))
-    const nuevas = onCambiar.mock.calls[0][0]
-    expect(nuevas).toHaveLength(1)
-    expect(nuevas[0]).toMatchObject({ descripcion: 'MARCA D', montoUsd: 900, clientId: 'k3' })
+  it('no añade paneles ni botones que la hoja no tiene', () => {
+    pintar('relacion')
+    expect(titulos()).toEqual(['cartera', 'Distribución de %', 'cuenta_ganancia'])
+    expect(screen.queryByRole('button', { name: /Traer|Copiar/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '+ Tabla' })).toBeInTheDocument()
   })
 
-  it('muestra como pendiente la cartera sin cobro', () => {
-    pintar('relacion')
-    expect(screen.getByText('Pendiente por cobrar · $1.000,00')).toBeInTheDocument()
+  it('en Distribución Ganancia y Socios muestran solo cliente, $ y saldo', () => {
+    pintar('distribucion', { tablas: [tabla('ganancia', 'distribucion')], filas: [] })
+    expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual([
+      'Descripción',
+      '$',
+      'Saldo',
+      '',
+    ])
   })
 
   it('en Ganancia socio pone Ganancia y Socios lado a lado con sus encabezados', () => {
@@ -90,8 +67,7 @@ describe('LibroView', () => {
       ],
       filas: [],
     })
-    const titulos = screen.getAllByRole('heading').map((h) => h.textContent)
-    expect(titulos).toEqual([
+    expect(titulos()).toEqual([
       'Ganancia (10%) · Bancaribe César',
       'Pago socios (18%) · Banco Plaza',
       'cuenta_ganancia',
@@ -104,25 +80,15 @@ describe('LibroView', () => {
     window.HTMLElement.prototype.scrollTo = scrollTo
     pintar('relacion')
     const nav = screen.getByRole('navigation', { name: 'Ir a una tabla' })
-    expect(
-      within(nav)
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['cartera', 'Distribución de %', 'Pendiente por cobrar', 'Movimiento de cartera'])
-    await user.click(within(nav).getByRole('button', { name: 'Pendiente por cobrar' }))
+    const botones = within(nav).getAllByRole('button')
+    expect(botones.map((b) => b.textContent)).toEqual([
+      'cartera',
+      'Distribución de %',
+      'cuenta_ganancia',
+    ])
+    await user.click(botones[1])
     expect(scrollTo).toHaveBeenCalledWith({ left: 0, behavior: 'smooth' })
     delete window.HTMLElement.prototype.scrollTo
-  })
-
-  it('trae el saldo del mes anterior como una fila', async () => {
-    const user = userEvent.setup()
-    const onCambiar = pintar('cuentas')
-    await user.click(screen.getByRole('button', { name: 'Traer saldo del mes anterior' }))
-    await waitFor(() => expect(onCambiar).toHaveBeenCalled())
-    expect(onCambiar.mock.calls[0][0][0]).toMatchObject({
-      descripcion: 'SALDO ANTERIOR',
-      montoUsd: 70,
-    })
   })
 })
 

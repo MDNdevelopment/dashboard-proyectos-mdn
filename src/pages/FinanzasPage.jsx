@@ -267,7 +267,6 @@ export default function FinanzasPage() {
               canEdit={canEdit}
               onCambiar={onCambiar}
               onBorrar={onBorrar}
-              onError={setError}
               onGuardarPcts={(pcts) =>
                 ejecutar(
                   api.guardarPcts({ companyId, year, month, pcts }),

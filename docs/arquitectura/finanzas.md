@@ -34,24 +34,26 @@ Módulo de **nivel empresa**: un "libro" libre de ingresos y egresos que replica
 ## Reglas de negocio
 
 ### Tablas y roles
-- El `rol` da columnas (`COLUMNAS_POR_ROL`) y significado en los totales: `cartera, cobro_bs, cobro_divisa, campana, ingreso_extra, ganancia, socios, gasto, cuenta_ganancia, cuenta_socios, libre`.
+- El `rol` da columnas (`COLUMNAS_POR_ROL`) y significado en los totales: `cartera, cobro_bs, cobro_divisa, campana, ganancia, socios, gasto, cuenta_ganancia, libre`.
 - Un mes sin libro ofrece "Empezar este mes" (`abrirMes()`): crea `PLANTILLA`, hereda del mes anterior títulos, tablas libres (sin filas) y %.
 - Solo las tablas `libre` ("+ Tabla") se renombran o eliminan.
 - Cada dato existe una vez: Ganancia y Socios son las mismas tablas en Distribución y en Ganancia socio.
 - Cada pestaña pone todas sus tablas y paneles en una sola fila con scroll horizontal (orden en `DISPOSICION` de `LibroView`; las tablas libres al final), con un botón por bloque para saltar a él. Cada tabla tiene ancho fijo, scroll propio y encabezado y total fijos.
 
+### Solo lo que está en la hoja
+- Tablas, columnas (`COLUMNAS_POR_ROL`, `ENCABEZADOS_POR_ROL`) y paneles replican la hoja de Administración; no añadir bloques, columnas ni atajos que ella no tenga. La excepción es "+ Tabla" (tablas libres, con Bs, tasa y nota).
+- El bloque "Ganancia" (`cuenta_ganancia`) aparece en las tres pestañas y Ganancia/Socios en dos: son las mismas tablas. En Distribución, Ganancia y Socios muestran solo cliente, $ y saldo.
+
 ### Captura (`LibroTabla`)
 - Enter/↓ baja (en la última fila crea otra), flechas mueven, Tab avanza; pegar un bloque TSV llena varias filas.
 - Números en formato venezolano o con punto decimal (`parseNumero`); fórmulas `+ − × ÷ ()` con "=" (sin `eval`).
-- Con Bs y tasa el $ se calcula y se **guarda**; "=Bs/tasa" en la celda $ rellena ambas; un $ escrito a mano limpia Bs y tasa si el $ era calculado. La tasa es libre (paralela); al escribir Bs en una fila sin tasa se toma la última de la tabla.
+- No hay columna de tasa: "=Bs/tasa" en la celda $ guarda `monto_bs`, `tasa` y `monto_usd`, y al enfocarla vuelve a mostrar la fórmula. Un $ escrito a mano limpia Bs y tasa si el $ era calculado.
 - Celdas numéricas y de fecha se aplican al salir; texto, en cada tecla.
 
 ### Cálculos
-- **%** de un cobro = parte de la cartera que suman las marcas elegidas en "Cubre" (un cobro puede agrupar varias). **Pendiente** = filas de cartera que ningún cobro cubre (un abono parcial cuenta como cubierta).
-- **Presupuesto de gastos** = total de cartera × % de gastos (no sobre lo cobrado).
-- Los 10%/18% de cada cobro se muestran como referencia; las filas de Ganancia/Socios se escriben a mano, igual que los pases a las cuentas.
-- "Traer de Empresa → Clientes": `monthly_fee` de las marcas con `clientInMonth`, sin intercambio. "Movimiento de cartera" compara `clientInMonth` con el mes anterior.
-- "Traer saldo del mes anterior": agrega `SALDO ANTERIOR` con la suma de esa cuenta.
+- **%** de un cobro = parte de la cartera que suman las marcas elegidas en "Cubre" (la fórmula `=D25+D26` de la hoja). **Pendiente** (solo en el Dashboard) = cartera que ningún cobro cubre; un abono parcial cuenta como cubierta.
+- **Presupuesto de gastos** = total de cartera × % de gastos.
+- Las filas de Ganancia/Socios y del bloque Ganancia se escriben a mano.
 
 ## Gotchas
 
@@ -62,7 +64,6 @@ Módulo de **nivel empresa**: un "libro" libre de ingresos y egresos que replica
 
 ## Conexiones con otros módulos
 
-- Empresa → Clientes (`metric_clients`): fuente de la cartera y del movimiento de cartera.
-- Reportes/Métricas/Tareas/Ads/Chequeo: comparten `clientInMonth()`.
+- Empresa → Clientes: el libro no se alimenta de `metric_clients`; la cartera se escribe o se pega.
 - Empresa → Suscripciones: **no alimenta Finanzas**; sus cobros se escriben a mano en Gastos.
 - Futuro: análisis con el Asistente IA leyendo `fin_libro_*`.

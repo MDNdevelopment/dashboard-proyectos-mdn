@@ -92,13 +92,7 @@ export default function DashboardView({ companyId, year, month, tablas, filas, p
           value={formatoUsd(r.socios)}
           to={aDistribucion}
         />
-        <KpiCard
-          label="Cuenta Ganancia"
-          value={formatoUsd(r.cuentaGanancia)}
-          sub={`Cuenta Socios ${formatoUsd(r.cuentaSocios)}`}
-          to={aCuentas}
-        />
-        <KpiCard label="Ingresos extra" value={formatoUsd(r.ingresosExtra)} to={aRelacion} />
+        <KpiCard label="Ganancia (saldo)" value={formatoUsd(r.cuentaGanancia)} to={aCuentas} />
       </div>
 
       <Bloque titulo="Últimos meses">

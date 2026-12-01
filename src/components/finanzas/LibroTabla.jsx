@@ -4,6 +4,7 @@ import CubreSelector from './CubreSelector'
 import {
   aplicarCelda,
   columnasDe,
+  ENCABEZADOS_POR_ROL,
   filaVacia,
   formatoCelda,
   formatoUsd,
@@ -44,6 +45,10 @@ function textoDe(fila, col) {
 function textoEdicion(fila, col) {
   const campo = CAMPO[col]
   if (!campo) return textoDe(fila, col)
+  // Como en la hoja: la celda $ de un monto en Bs muestra "=Bs/tasa".
+  if (col === 'usd' && fila.montoBs !== null && fila.tasa) {
+    return `=${String(fila.montoBs).replace('.', ',')}/${String(fila.tasa).replace('.', ',')}`
+  }
   return fila[campo] === null ? '' : String(fila[campo]).replace('.', ',')
 }
 
@@ -126,10 +131,11 @@ export default function LibroTabla({
   onBorrar,
   onRenombrar,
   onBorrarTabla,
-  acciones,
   resumen,
+  columnas: soloColumnas,
 }) {
-  const columnas = columnasDe(rol)
+  const columnas = soloColumnas ?? columnasDe(rol)
+  const tituloDe = (c) => ENCABEZADOS_POR_ROL[rol]?.[c] ?? COLUMNAS[c].titulo
   const ancho =
     columnas.reduce((t, c) => t + COLUMNAS[c].ancho, 0) + (canEdit ? ANCHO_BORRAR : 0) + 2
   const tablaRef = useRef(null)
@@ -240,7 +246,6 @@ export default function LibroTabla({
         )}
         {resumen}
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          {canEdit && acciones}
           {canEdit && onBorrarTabla && (
             <button
               type="button"
@@ -268,7 +273,7 @@ export default function LibroTabla({
                   key={c}
                   className={`${CABEZA} ${COLUMNAS[c].numero ? 'text-right' : 'text-left'} px-2 py-1.5 font-mono text-[11px] uppercase tracking-wider text-[#888] border-b border-r border-[#ece9df]`}
                 >
-                  {COLUMNAS[c].titulo}
+                  {tituloDe(c)}
                 </th>
               ))}
               {canEdit && <th className={`${CABEZA} border-b border-[#ece9df]`} />}
@@ -306,15 +311,9 @@ export default function LibroTabla({
                         readOnly={!canEdit}
                         data-fila={i}
                         data-col={c}
-                        aria-label={`${COLUMNAS[c].titulo}, fila ${i + 1}`}
+                        aria-label={`${tituloDe(c)}, fila ${i + 1}`}
                         onAplicar={(texto) => {
-                          // Fila nueva en Bs: arranca con la última tasa usada en la tabla.
-                          const ultima = filas.slice(0, i).findLast((f) => f.tasa !== null)?.tasa
-                          const base =
-                            c === 'bs' && fila.tasa === null && columnas.includes('tasa') && ultima
-                              ? { ...fila, tasa: ultima }
-                              : fila
-                          const nueva = aplicarCelda(base, c, texto, anio)
+                          const nueva = aplicarCelda(fila, c, texto, anio)
                           if (nueva !== fila) onCambiar([nueva])
                         }}
                         onPegar={(bloque) => pegar(i, c, bloque)}
