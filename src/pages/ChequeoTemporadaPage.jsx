@@ -66,7 +66,7 @@ export default function ChequeoTemporadaPage() {
       loadClients(companyId),
       supabase
         .from('users')
-        .select('user_id, first_name, last_name, avatar_url, deleted_at')
+        .select('user_id, first_name, last_name, avatar_url, deleted_at, department_id')
         .eq('company_id', companyId),
       loadCampaigns(companyId),
     ])
