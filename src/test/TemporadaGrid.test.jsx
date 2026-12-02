@@ -182,6 +182,19 @@ describe('TemporadaGrid', () => {
     expect(onCellChange).toHaveBeenCalledWith(CLIENTS[0], SLOTS[0], 'audiovisual_status', 'na')
   })
 
+  it('se puede volver a dejar en blanco: «Sin estado» y «Sin formato» guardan null', () => {
+    const { onCellChange } = renderGrid({ clients: [CLIENTS[0]] })
+    // El menú es un portal de posición fija: se busca la opción dentro de él.
+    const openMenu = () => document.body.querySelector('div[style*="position: fixed"]')
+    fireEvent.click(screen.getByRole('button', { name: /Aprobado/ }))
+    fireEvent.click(within(openMenu()).getByRole('button', { name: 'Sin estado' }))
+    expect(onCellChange).toHaveBeenCalledWith(CLIENTS[0], SLOTS[0], 'audiovisual_status', null)
+
+    fireEvent.click(screen.getByRole('button', { name: /Diseño - Video/ }))
+    fireEvent.click(within(openMenu()).getByRole('button', { name: 'Sin formato' }))
+    expect(onCellChange).toHaveBeenCalledWith(CLIENTS[0], SLOTS[0], 'formato', null)
+  })
+
   it('cada columna ofrece su propia lista: Audiovisual y Diseño no son iguales', () => {
     renderGrid({ clients: [CLIENTS[0]] })
     const menuOf = (pill) => {
@@ -195,6 +208,7 @@ describe('TemporadaGrid', () => {
     }
     // El portal es de posición fija: se distingue de las píldoras de la tabla.
     expect(menuOf(screen.getByRole('button', { name: /Aprobado/ }))).toEqual([
+      'Sin estado',
       'N/A',
       'Pendiente por grabar',
       'Agendado',
@@ -205,6 +219,7 @@ describe('TemporadaGrid', () => {
       'En diseño',
     ])
     expect(menuOf(screen.getByRole('button', { name: /Enviado al cliente/ }))).toEqual([
+      'Sin estado',
       'N/A',
       'Pendiente por redes',
       'Enviado a diseño',
