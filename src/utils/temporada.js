@@ -62,7 +62,7 @@ export const NO_STATUS = ''
 export const DONE_STATUSES = ['aprobado']
 
 // Clases Tailwind LITERALES (StatusPill no admite clases armadas en runtime).
-/** `meta` de `StatusPill` para los estados (incluida la celda en blanco, que se muestra pero no se elige). */
+/** `meta` de `StatusPill` para los estados (incluida la celda en blanco, que también se puede elegir para vaciarla). */
 export const STATUS_META = {
   [NO_STATUS]: {
     label: 'Sin estado',
