@@ -280,57 +280,28 @@ export const ASSIGNMENT_LABELS = { jefe: 'Jefe', sm: 'SM' }
 /** Sentinela: «volver a la persona de MAPPI» (quita la asignación manual). */
 export const USE_MAPPI = '__mappi__'
 
-/** Personas que ofrecen los desplegables JEFE y SM de la hoja (por nombre de pila). */
-export const SHEET_ASSIGNEES = {
-  jefe: [
-    'Mayber',
-    'Sabrina',
-    'Georgina',
-    'Katherine',
-    'Paola',
-    'Stephanie',
-    'Jesus',
-    'Daniellys',
-    'Bianca',
-  ],
-  sm: [
-    'Celeste',
-    'Valeria',
-    'Daniellys',
-    'Bianca',
-    'Nairim',
-    'Mayber',
-    'Sabrina',
-    'Georgina',
-    'Katherine',
-    'Paola',
-    'Stephanie',
-    'Jesus',
-    'Maria Jose',
-    'Madeleine',
-    'Maria Fernanda',
-    'Luisa Fernanda',
-    'Damilis',
-    'Carlos',
-  ],
-}
-
-const normalizeName = (name) =>
-  (name ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase()
+/** Departamento Redes (Social) en MAPPI: el mismo criterio que usa la ficha del cliente. */
+export const REDES_DEPARTMENT_ID = 1
 
 /**
- * Empleados que se pueden elegir en una casilla: los activos cuyo nombre de pila está en el
- * desplegable de la hoja, más la persona ya asignada (aunque esté fuera de la lista o
- * archivada) para no perderla.
+ * Empleados que se pueden elegir en una casilla, sacados de MAPPI:
+ *   · SM   — los activos del departamento Redes.
+ *   · Jefe — los activos del departamento Redes más los jefes de línea (`lead_user_id`),
+ *            por si alguno pertenece a otro departamento.
+ * Siempre se incluye a la persona ya asignada (aunque esté archivada o fuera del criterio)
+ * para no perderla.
  */
-export function allowedAssignees(role, users, keepUserId = null) {
-  const names = new Set((SHEET_ASSIGNEES[role] ?? []).map(normalizeName))
+export function allowedAssignees(role, users, keepUserId = null, lines = []) {
+  if (role !== 'jefe' && role !== 'sm') {
+    return users.filter((u) => u.user_id === keepUserId)
+  }
+  const leadIds =
+    role === 'jefe' ? new Set(lines.map((l) => l?.lead_user_id).filter(Boolean)) : new Set()
   return users.filter(
-    (u) => u.user_id === keepUserId || (!u.deleted_at && names.has(normalizeName(u.first_name))),
+    (u) =>
+      u.user_id === keepUserId ||
+      (!u.deleted_at &&
+        (Number(u.department_id) === REDES_DEPARTMENT_ID || leadIds.has(u.user_id))),
   )
 }
 

@@ -21,11 +21,17 @@ const CLIENTS = [
   { id: 'c2', name: 'Suelta', line_id: null, social_manager_id: null },
 ]
 const USER_LIST = [
-  { user_id: 'u-jefe', first_name: 'Daniellys', last_name: 'X' },
-  { user_id: 'u-sm', first_name: 'Maria', last_name: 'Y' },
-  { user_id: 'u-sabrina', first_name: 'Sabrina', last_name: 'B' },
-  { user_id: 'u-ajeno', first_name: 'Pedro', last_name: 'P' },
-  { user_id: 'u-old', first_name: 'Katherine', last_name: 'Q', deleted_at: '2026-01-01' },
+  { user_id: 'u-jefe', first_name: 'Daniellys', last_name: 'X', department_id: 1 },
+  { user_id: 'u-sm', first_name: 'Maria', last_name: 'Y', department_id: 1 },
+  { user_id: 'u-sabrina', first_name: 'Sabrina', last_name: 'B', department_id: 1 },
+  { user_id: 'u-ajeno', first_name: 'Pedro', last_name: 'P', department_id: 3 },
+  {
+    user_id: 'u-old',
+    first_name: 'Katherine',
+    last_name: 'Q',
+    department_id: 1,
+    deleted_at: '2026-01-01',
+  },
 ]
 const USERS = new Map(USER_LIST.map((u) => [u.user_id, u]))
 const ROWS = [
@@ -101,12 +107,14 @@ describe('TemporadaGrid', () => {
     expect(onAssign).toHaveBeenCalledWith(CLIENTS[0], 'jefe', 'u-sabrina')
   })
 
-  it('solo ofrece a las personas del desplegable de la hoja', () => {
+  it('ofrece a los empleados de Redes de MAPPI, no una lista fija de nombres', () => {
     renderGrid({ clients: [CLIENTS[0]] })
-    fireEvent.click(within(group('Jefe de Flexmed')).getAllByRole('button')[0])
+    fireEvent.click(within(group('SM de Flexmed')).getAllByRole('button')[0])
     expect(screen.getByRole('button', { name: /Sabrina B/ })).toBeInTheDocument()
-    // Pedro no está en la lista de la hoja; Maria tampoco (la lista dice «Maria Fernanda»).
+    expect(screen.getByRole('button', { name: /Daniellys X/ })).toBeInTheDocument()
+    // Pedro es de otro departamento; Katherine está archivada.
     expect(screen.queryByRole('button', { name: /Pedro P/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Katherine Q/ })).not.toBeInTheDocument()
   })
 
   it('«Ninguno» deja la casilla sin asignar a propósito', () => {

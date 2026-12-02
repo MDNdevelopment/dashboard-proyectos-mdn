@@ -7,8 +7,8 @@ const LINES = [
   { id: 'gen', name: 'Independientes', is_general: true },
 ]
 const USERS = [
-  { user_id: 'u-sab', first_name: 'Sabrina', last_name: 'B' },
-  { user_id: 'u-ajeno', first_name: 'Pedro', last_name: 'P' },
+  { user_id: 'u-sab', first_name: 'Sabrina', last_name: 'B', department_id: 1 },
+  { user_id: 'u-ajeno', first_name: 'Pedro', last_name: 'P', department_id: 3 },
 ]
 
 function setup(props = {}) {
@@ -70,11 +70,11 @@ describe('AddClientModal', () => {
     expect(onCreate.mock.calls[0][0].lineId).toBe('gen')
   })
 
-  it('el SM se elige entre las personas del desplegable de la hoja', async () => {
+  it('el SM se elige entre los empleados de Redes de MAPPI', async () => {
     const { onCreate } = setup()
     const picker = screen.getByText('SM (opcional)').parentElement
     fireEvent.click(within(picker).getAllByRole('button')[0])
-    // Pedro no está en la lista de la hoja; Sabrina sí.
+    // Pedro es de otro departamento; Sabrina es de Redes.
     expect(screen.queryByRole('button', { name: /Pedro P/ })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Sabrina B/ }))
     fireEvent.change(nameInput(), { target: { value: 'Nuevo' } })

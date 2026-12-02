@@ -157,6 +157,7 @@ export default function TemporadaGrid({
                           resolved={resolveAssignee(assignmentIndex, role, client, clientLine)}
                           users={users}
                           usersById={usersById}
+                          lines={lines}
                           canManage={canManage}
                           onChange={(value) => onAssign(client, role, value)}
                         />
