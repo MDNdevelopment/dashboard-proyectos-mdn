@@ -283,11 +283,14 @@ export const USE_MAPPI = '__mappi__'
 /** Departamento Redes (Social) en MAPPI: el mismo criterio que usa la ficha del cliente. */
 export const REDES_DEPARTMENT_ID = 1
 
+/** Puesto «Community Manager» (`positions.position_id`): no lleva cuentas como social. */
+export const COMMUNITY_MANAGER_POSITION_ID = 7
+
 /**
  * Empleados que se pueden elegir en una casilla, sacados de MAPPI:
- *   · SM   — los activos del departamento Redes.
- *   · Jefe — los activos del departamento Redes más los jefes de línea (`lead_user_id`),
- *            por si alguno pertenece a otro departamento.
+ *   · SM   — los activos del departamento Redes, salvo los Community Manager.
+ *   · Jefe — lo mismo, más los jefes de línea (`lead_user_id`), por si alguno pertenece a
+ *            otro departamento.
  * Siempre se incluye a la persona ya asignada (aunque esté archivada o fuera del criterio)
  * para no perderla.
  */
@@ -297,11 +300,11 @@ export function allowedAssignees(role, users, keepUserId = null, lines = []) {
   }
   const leadIds =
     role === 'jefe' ? new Set(lines.map((l) => l?.lead_user_id).filter(Boolean)) : new Set()
+  const isSocial = (u) =>
+    Number(u.department_id) === REDES_DEPARTMENT_ID &&
+    Number(u.position_id) !== COMMUNITY_MANAGER_POSITION_ID
   return users.filter(
-    (u) =>
-      u.user_id === keepUserId ||
-      (!u.deleted_at &&
-        (Number(u.department_id) === REDES_DEPARTMENT_ID || leadIds.has(u.user_id))),
+    (u) => u.user_id === keepUserId || (!u.deleted_at && (isSocial(u) || leadIds.has(u.user_id))),
   )
 }
 

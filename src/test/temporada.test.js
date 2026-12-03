@@ -263,6 +263,7 @@ describe('allowedAssignees: empleados de MAPPI, no una lista fija', () => {
     { user_id: '3', first_name: 'Diseñador', department_id: 3 },
     { user_id: '4', first_name: 'Directora', department_id: 6 },
     { user_id: '5', first_name: 'Archivada', department_id: 1, deleted_at: '2026-01-01' },
+    { user_id: '6', first_name: 'Community', department_id: 1, position_id: 7 },
   ]
   const lines = [
     { id: 'l1', lead_user_id: '4' },
@@ -280,6 +281,15 @@ describe('allowedAssignees: empleados de MAPPI, no una lista fija', () => {
 
   it('un jefe de línea no aparece en SM si no es de Redes', () => {
     expect(ids(allowedAssignees('sm', users, null, lines))).not.toContain('4')
+  })
+
+  it('no ofrece a los Community Manager, ni en SM ni en Jefe', () => {
+    expect(ids(allowedAssignees('sm', users, null, lines))).not.toContain('6')
+    expect(ids(allowedAssignees('jefe', users, null, lines))).not.toContain('6')
+  })
+
+  it('un Community Manager ya asignado se conserva', () => {
+    expect(ids(allowedAssignees('sm', users, '6'))).toContain('6')
   })
 
   it('excluye archivados y otros departamentos', () => {
