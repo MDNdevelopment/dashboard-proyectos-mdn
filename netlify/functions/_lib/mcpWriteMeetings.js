@@ -6,6 +6,7 @@ import {
   ValidationError,
 } from './mcpWrite.js'
 import { runInternalQuery } from './db.js'
+import { isValidEmail, uniqueEmails } from '../../../src/utils/emails.js'
 
 const MODALITIES = ['presencial', 'videollamada']
 const STATUSES = ['programada', 'realizada', 'cancelada']
@@ -28,11 +29,12 @@ const MEETING_UPDATE_COLUMNS = [
   'client_names',
   'line_id',
   'line_ids',
+  'gcal_emails',
   'updated_at',
 ]
 
 const RETURNING = `id, title, starts_at, ends_at, modality, location, meeting_url, status,
-  attendee_ids, client_names, created_at, updated_at`
+  attendee_ids, client_names, gcal_emails, created_at, updated_at`
 
 function assertValidModality(modality) {
   if (modality !== undefined && !MODALITIES.includes(modality)) {
@@ -44,6 +46,13 @@ function assertValidStatus(status) {
   if (status !== undefined && !STATUSES.includes(status)) {
     throw new ValidationError(`status debe ser uno de: ${STATUSES.join(', ')}`)
   }
+}
+
+function toGuestEmails(list) {
+  const emails = uniqueEmails(list)
+  const invalid = emails.find((e) => !isValidEmail(e))
+  if (invalid) throw new ValidationError(`Correo inválido en gcal_emails: ${invalid}`)
+  return emails
 }
 
 /**
@@ -99,11 +108,14 @@ export async function createMeeting({
   notes,
   attendee_ids: attendeeIds,
   client_ids: clientIds,
+  gcal_emails: gcalEmails,
   created_by: createdBy,
 }) {
   assertNonEmptyString(title, 'title')
   assertNonEmptyString(startsAt, 'starts_at')
   assertValidModality(modality)
+
+  const guestEmails = toGuestEmails(gcalEmails)
 
   const companyId = requiredCompanyId()
   const snapshot = await resolveClientsSnapshot(clientIds)
@@ -113,9 +125,9 @@ export async function createMeeting({
     const result = await client.query(
       `insert into public.meetings
          (company_id, title, starts_at, ends_at, modality, location, meeting_url, notes,
-          attendee_ids, status, created_by,
+          attendee_ids, status, created_by, gcal_emails,
           client_id, client_name, client_ids, client_names, line_id, line_ids)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'programada', $10, $11, $12, $13, $14, $15, $16)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'programada', $10, $11, $12, $13, $14, $15, $16, $17)
        returning ${RETURNING}`,
       [
         companyId,
@@ -128,6 +140,7 @@ export async function createMeeting({
         notes || null,
         Array.isArray(attendeeIds) ? attendeeIds : [],
         createdBy || null,
+        guestEmails,
         snapshot.client_id,
         snapshot.client_name,
         snapshot.client_ids,
@@ -173,6 +186,7 @@ export async function updateMeeting({ id, created_by: _createdBy, ...fields }) {
     patch.location = fields.modality === 'presencial' ? fields.location || null : null
     patch.meeting_url = fields.modality === 'videollamada' ? fields.meeting_url || null : null
   }
+  if (fields.gcal_emails !== undefined) patch.gcal_emails = toGuestEmails(fields.gcal_emails)
   if (fields.client_ids !== undefined) {
     Object.assign(patch, await resolveClientsSnapshot(fields.client_ids))
   }

@@ -55,6 +55,9 @@ export default function MeetingDetail({
 
   const attendees = employees.filter((u) => (meeting.attendee_ids ?? []).includes(u.user_id))
   const creator = employees.find((u) => u.user_id === meeting.created_by)
+  const guestEmails = meeting.gcal_emails ?? []
+  const notifiesGuests =
+    meeting.gcal_sync !== false && (guestEmails.length > 0 || attendees.length > 0)
 
   /** Desmarcar es directo (sin pedir nada). */
   async function handleUnmarkHeld() {
@@ -256,6 +259,17 @@ export default function MeetingDetail({
             )}
           </div>
 
+          {guestEmails.length > 0 && (
+            <div className="mb-4">
+              <p className={`${labelClass} mb-1.5`}>Invitados externos</p>
+              <ul className="text-[14px] text-[#333] break-all">
+                {guestEmails.map((email) => (
+                  <li key={email}>{email}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {meeting.status === 'realizada' && (
             <div className="mb-4">
               <p className={`${labelClass} mb-1.5`}>Minuta</p>
@@ -342,6 +356,18 @@ export default function MeetingDetail({
                   </ActionIcon>
                 )}
               </div>
+
+              {notifiesGuests && meeting.status !== 'cancelada' && !reschedulePanelOpen && (
+                <p className="text-[12px] text-[#999] text-center -mt-2 mb-4">
+                  Al cancelar o reagendar se notificará el cambio a los invitados.
+                </p>
+              )}
+
+              {reschedulePanelOpen && notifiesGuests && (
+                <p className="text-[13px] text-[#92400e] mb-1.5">
+                  Se notificará el cambio a los invitados.
+                </p>
+              )}
 
               {reschedulePanelOpen && (
                 <div className="flex items-end gap-2 mb-4 bg-[#fdf8ec] border border-[#f0e3b8] rounded-xl p-3">

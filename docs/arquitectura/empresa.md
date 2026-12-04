@@ -120,6 +120,7 @@ Administración organizacional: departamentos, cargos, empleados, vacaciones, pe
 - Sin `empresa.equipos.manage` la vista es de solo lectura.
 
 ### Clientes (`ClientsView`)
+- Personas de la empresa (`contacts`): nombre, cargo, correo (formato validado, se guarda en minúsculas) y cumpleaños. El correo es visible para cualquier autenticado y alimenta las invitaciones de Reuniones.
 - Carga todos incl. archivados (`loadClients({ includeArchived: true })`). Modo Actual: activos (`deleted_at IS NULL`); "Ver archivados" → Restaurar (limpia `contract_end`/`contract_end_reason`).
 - Archivar = soft delete (`deleteClient(clientId, { incluyeMes, contractEnd, reason })`): pide fecha real de fin (default hoy → `contract_end`) y motivo opcional (`contract_end_reason`). Si la fecha cae en el mes actual, radio "Sí, facturó/trabajó" → `baja_incluye_mes=true` / "No, sacarlo también de este mes" → `false`; si es de un mes anterior, manda `contract_end` (texto informativo).
 - Modo histórico: selector mes/año con `clientInMonth(client, year, month)`: alta (`mdn_since ?? created_at`) ≤ fin de mes y activo según baja — con `baja_incluye_mes=true` cuenta si baja ≥ inicio de mes; con `false`, si baja > fin de mes. Solo lectura (sin "Nuevo"/"Archivar"), chip "archivado".

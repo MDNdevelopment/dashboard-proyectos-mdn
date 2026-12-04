@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import AttendeePicker from './AttendeePicker'
 import ClientPicker from '../common/ClientPicker'
+import GuestEmailsPicker, { emailsOfClient } from './GuestEmailsPicker'
+import { isValidEmail, parseEmailList, uniqueEmails } from '../../utils/emails'
 import { createMeeting, updateMeeting } from './meetingsApi'
 
 /**
@@ -40,16 +42,46 @@ export default function MeetingModal({
   const [meetingUrl, setMeetingUrl] = useState(meeting?.meeting_url ?? '')
   const [notes, setNotes] = useState(meeting?.notes ?? '')
   const [attendeeIds, setAttendeeIds] = useState(meeting?.attendee_ids ?? [])
+  const [gcalEmails, setGcalEmails] = useState(meeting?.gcal_emails ?? [])
+  const [emailDraft, setEmailDraft] = useState('')
+  // Datos a guardar mientras se pregunta por los correos nuevos (null = sin diálogo).
+  const [pending, setPending] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
 
   const canSubmit = title.trim() && startsAt
 
+  // Reuniones anteriores a las invitaciones (gcal_sync=false) nunca se envían a Google Calendar.
+  const syncs = meeting?.gcal_sync !== false
+  const selectedClients = clientIds.map((id) => clients.find((c) => c.id === id)).filter(Boolean)
+  const alreadyInvited = Boolean(meeting?.gcal_emails?.length || meeting?.attendee_ids?.length)
+  const dateChanged = isEdit && startsAt !== toLocalInputValue(meeting.starts_at)
+
+  /** Al quitar un cliente se quitan los correos de sus personas. */
+  function handleClientsChange(ids) {
+    const emailsFor = (list) =>
+      list.flatMap((id) => {
+        const client = clients.find((c) => c.id === id)
+        return client ? emailsOfClient(client) : []
+      })
+    const kept = new Set(emailsFor(ids))
+    const removed = new Set(emailsFor(clientIds.filter((id) => !ids.includes(id))))
+    setGcalEmails((prev) => prev.filter((e) => !removed.has(e) || kept.has(e)))
+    setClientIds(ids)
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     if (!canSubmit || submitting) return
-    setSubmitting(true)
     setError(null)
+
+    const typed = parseEmailList(emailDraft)
+    const invalid = typed.find((e) => !isValidEmail(e))
+    if (invalid) {
+      setError(`El correo «${invalid}» no es válido.`)
+      return
+    }
+    const emails = uniqueEmails([...gcalEmails, ...typed])
 
     const newStartsAt = new Date(startsAt).toISOString()
     const fields = {
@@ -62,6 +94,7 @@ export default function MeetingModal({
       notes,
       attendee_ids: attendeeIds,
     }
+    if (syncs) fields.gcal_emails = emails
 
     // Reagendar una reunión ya marcada "realizada" la vuelve a dejar pendiente —
     // el marcado manual describe si ESA fecha se cumplió, no la reunión en abstracto.
@@ -74,6 +107,27 @@ export default function MeetingModal({
       fields.status = 'programada'
     }
 
+    const previous = new Set(meeting?.gcal_emails ?? [])
+    const added = syncs ? emails.filter((email) => !previous.has(email)) : []
+    if (added.length > 0) {
+      setPending({ fields, added })
+      return
+    }
+    await save(fields)
+  }
+
+  function confirmInvites(send) {
+    const { fields, added } = pending
+    setPending(null)
+    save(
+      send
+        ? fields
+        : { ...fields, gcal_emails: fields.gcal_emails.filter((e) => !added.includes(e)) },
+    )
+  }
+
+  async function save(fields) {
+    setSubmitting(true)
     const { data, error: err } = isEdit
       ? await updateMeeting(meeting.id, fields)
       : await createMeeting(userProfile?.company_id, fields, userProfile?.user_id)
@@ -144,7 +198,11 @@ export default function MeetingModal({
                 (opcional, si aplica más de una marca)
               </span>
             </label>
-            <ClientPicker clients={clients} selectedIds={clientIds} onChange={setClientIds} />
+            <ClientPicker
+              clients={clients}
+              selectedIds={clientIds}
+              onChange={handleClientsChange}
+            />
           </div>
 
           <div>
@@ -155,6 +213,11 @@ export default function MeetingModal({
               value={startsAt}
               onChange={(e) => setStartsAt(e.target.value)}
             />
+            {syncs && alreadyInvited && dateChanged && (
+              <p className="text-[13px] text-[#92400e] mt-1.5">
+                Se notificará el cambio a los invitados.
+              </p>
+            )}
           </div>
 
           <div>
@@ -207,6 +270,23 @@ export default function MeetingModal({
           </div>
 
           <div>
+            <p className={labelClass}>Invitados del cliente</p>
+            {syncs ? (
+              <GuestEmailsPicker
+                clients={selectedClients}
+                value={gcalEmails}
+                onChange={setGcalEmails}
+                draft={emailDraft}
+                onDraftChange={setEmailDraft}
+              />
+            ) : (
+              <p className="text-[13px] text-[#999]">
+                Esta reunión se creó antes de las invitaciones por Google Calendar y no se envía.
+              </p>
+            )}
+          </div>
+
+          <div>
             <label className={labelClass}>Notas (opcional)</label>
             <textarea
               className="input-base w-full resize-none"
@@ -234,6 +314,42 @@ export default function MeetingModal({
           </button>
         </div>
       </form>
+
+      {pending && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40">
+          <div
+            role="dialog"
+            aria-label="Enviar invitación"
+            className="bg-white rounded-2xl shadow-xl w-full max-w-sm max-h-[80vh] flex flex-col p-6"
+          >
+            <h3 className="text-[17px] font-bold text-[#111] mb-2">¿Enviar invitación?</h3>
+            <p className="text-[14px] text-[#555] mb-2">
+              Se enviará la invitación por Google Calendar a:
+            </p>
+            <ul className="text-[14px] font-medium text-[#111] mb-5 space-y-0.5 break-all overflow-y-auto min-h-0">
+              {pending.added.map((email) => (
+                <li key={email}>{email}</li>
+              ))}
+            </ul>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => confirmInvites(false)}
+                className="text-[14px] font-semibold text-[#555] border border-[#e0ddd4] px-4 py-2.5 rounded-xl hover:bg-[#f5f3eb]"
+              >
+                No enviar
+              </button>
+              <button
+                type="button"
+                onClick={() => confirmInvites(true)}
+                className="text-[14px] font-bold text-[#111] bg-[#FFB800] px-4 py-2.5 rounded-xl hover:bg-[#e6a600]"
+              >
+                Sí, enviar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

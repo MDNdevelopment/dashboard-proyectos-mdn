@@ -196,6 +196,7 @@ export default function ClientFichaContent({ client, line, onClose, employees = 
                     <div className="flex-1 min-w-0">
                       <p className="text-[14px] font-semibold text-[#222]">{c.name}</p>
                       {c.role && <p className="text-[12px] text-[#888]">{c.role}</p>}
+                      {c.email && <p className="text-[12px] text-[#888] break-all">{c.email}</p>}
                       {bday && <p className="text-[11.5px] text-[#aaa] mt-0.5">🎂 {bday}</p>}
                     </div>
                   </div>
