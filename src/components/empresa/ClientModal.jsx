@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { isValidEmail, normalizeEmail } from '../../utils/emails'
 import {
   createClient,
   updateClient,
@@ -187,7 +188,10 @@ export default function ClientModal({
 
   // ── Personas de la empresa ─────────────────────────────────────────────────────
   function addContact() {
-    set('contacts', [...form.contacts, { name: '', role: '', birth_day: '', birth_month: '' }])
+    set('contacts', [
+      ...form.contacts,
+      { name: '', role: '', email: '', birth_day: '', birth_month: '' },
+    ])
   }
 
   function updateContact(index, field, value) {
@@ -230,6 +234,14 @@ export default function ClientModal({
     }
     const campaign_budget = form.campaign_budget !== '' ? Number(form.campaign_budget) : null
 
+    const badEmail = form.contacts.find(
+      (c) => c.name.trim() && c.email?.trim() && !isValidEmail(c.email),
+    )
+    if (badEmail) {
+      setError(`El correo de «${badEmail.name.trim()}» no es válido.`)
+      return
+    }
+
     setSaving(true)
     setError(null)
 
@@ -247,6 +259,7 @@ export default function ClientModal({
         .filter((c) => c.name.trim())
         .map((c) => ({
           ...c,
+          email: normalizeEmail(c.email) || null,
           // Nunca guardar '' — rompía el cron de cumpleaños (''::int). Vacío = null.
           birth_day: c.birth_day === '' || c.birth_day == null ? null : Number(c.birth_day),
           birth_month: c.birth_month === '' || c.birth_month == null ? null : Number(c.birth_month),
@@ -780,6 +793,20 @@ export default function ClientModal({
                           </svg>
                         </button>
                       )}
+                    </div>
+                    <div>
+                      <p className="text-[11.5px] font-mono text-[#aaa] uppercase tracking-wide mb-1">
+                        Correo
+                      </p>
+                      <input
+                        type="text"
+                        inputMode="email"
+                        className="input-base text-[13px]"
+                        value={contact.email ?? ''}
+                        onChange={(e) => updateContact(i, 'email', e.target.value)}
+                        placeholder="persona@empresa.com"
+                        disabled={readOnly}
+                      />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>

@@ -234,3 +234,135 @@ describe('MeetingModal — red de seguridad al reagendar desde el formulario', (
     expect(fields.status).toBeUndefined()
   })
 })
+
+describe('MeetingModal — invitados del cliente por correo', () => {
+  const WITH_CONTACTS = [
+    {
+      id: 'c-1',
+      name: 'Banco Exterior',
+      contacts: [
+        { name: 'María López', role: 'Gerente', email: 'maria@banco.com' },
+        { name: 'Carlos Ruiz', role: '', email: null },
+      ],
+    },
+    { id: 'c-2', name: 'Sin Correos', contacts: [] },
+  ]
+  const existing = {
+    id: 'm-1',
+    title: 'Reunión existente',
+    client_ids: ['c-1'],
+    starts_at: '2026-07-20T14:00:00.000Z',
+    modality: 'presencial',
+    location: '',
+    attendee_ids: [],
+    status: 'programada',
+    gcal_sync: true,
+    gcal_emails: ['maria@banco.com', 'suelto@x.com'],
+  }
+
+  async function pickClient(user, name) {
+    await user.type(screen.getByPlaceholderText('Buscar cliente por nombre…'), name)
+    await user.click(screen.getByText(name))
+  }
+
+  async function createWithMaria(user) {
+    renderModal({ clients: WITH_CONTACTS })
+    await user.type(screen.getByPlaceholderText('Asunto de la reunión'), 'Kickoff')
+    await pickClient(user, 'Banco Exterior')
+    await user.click(screen.getByRole('checkbox', { name: /María López/ }))
+    await user.click(screen.getByRole('button', { name: 'Crear reunión' }))
+  }
+
+  it('lista las personas del cliente y deshabilita a quien no tiene correo', async () => {
+    const user = userEvent.setup()
+    renderModal({ clients: WITH_CONTACTS })
+    await pickClient(user, 'Banco Exterior')
+    expect(screen.getByRole('checkbox', { name: /María López/ })).toBeEnabled()
+    expect(screen.getByRole('checkbox', { name: /Carlos Ruiz/ })).toBeDisabled()
+  })
+
+  it('avisa cuando el cliente no tiene correos', async () => {
+    const user = userEvent.setup()
+    renderModal({ clients: WITH_CONTACTS })
+    await pickClient(user, 'Sin Correos')
+    expect(screen.getByText(/no tiene correos cargados/)).toBeInTheDocument()
+  })
+
+  it('pide confirmación y "Sí, enviar" guarda los correos', async () => {
+    const user = userEvent.setup()
+    await createWithMaria(user)
+    expect(mockCreateMeeting).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Sí, enviar' }))
+    await waitFor(() => expect(mockCreateMeeting).toHaveBeenCalled())
+    expect(mockCreateMeeting.mock.calls[0][1].gcal_emails).toEqual(['maria@banco.com'])
+  })
+
+  it('"No enviar" guarda la reunión sin esos correos', async () => {
+    const user = userEvent.setup()
+    await createWithMaria(user)
+    await user.click(screen.getByRole('button', { name: 'No enviar' }))
+    await waitFor(() => expect(mockCreateMeeting).toHaveBeenCalled())
+    expect(mockCreateMeeting.mock.calls[0][1].gcal_emails).toEqual([])
+  })
+
+  it('"Volver" cierra la confirmación sin guardar y conserva lo elegido', async () => {
+    const user = userEvent.setup()
+    await createWithMaria(user)
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(mockCreateMeeting).not.toHaveBeenCalled()
+    expect(screen.getByRole('checkbox', { name: /María López/ })).toBeChecked()
+  })
+
+  it('incluye el correo escrito aunque no se haya tocado "Agregar"', async () => {
+    const user = userEvent.setup()
+    renderModal()
+    await user.type(screen.getByPlaceholderText('Asunto de la reunión'), 'Kickoff')
+    await user.type(screen.getByLabelText(/personas sin ficha/), 'Jefe@Cliente.com')
+    await user.click(screen.getByRole('button', { name: 'Crear reunión' }))
+    await user.click(screen.getByRole('button', { name: 'Sí, enviar' }))
+    await waitFor(() => expect(mockCreateMeeting).toHaveBeenCalled())
+    expect(mockCreateMeeting.mock.calls[0][1].gcal_emails).toEqual(['jefe@cliente.com'])
+  })
+
+  it('rechaza un correo mal escrito', async () => {
+    const user = userEvent.setup()
+    renderModal()
+    await user.type(screen.getByPlaceholderText('Asunto de la reunión'), 'Kickoff')
+    await user.type(screen.getByLabelText(/personas sin ficha/), 'jefe@cliente')
+    await user.click(screen.getByRole('button', { name: 'Crear reunión' }))
+    expect(screen.getByText('El correo «jefe@cliente» no es válido.')).toBeInTheDocument()
+    expect(mockCreateMeeting).not.toHaveBeenCalled()
+  })
+
+  it('al editar premarca por correo y no vuelve a pedir confirmación', async () => {
+    const user = userEvent.setup()
+    renderModal({ clients: WITH_CONTACTS, meeting: existing })
+    expect(screen.getByRole('checkbox', { name: /María López/ })).toBeChecked()
+    expect(screen.getByLabelText('Quitar suelto@x.com')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(mockUpdateMeeting).toHaveBeenCalled())
+    expect(mockUpdateMeeting.mock.calls[0][1].gcal_emails).toEqual(existing.gcal_emails)
+  })
+
+  it('quitar el cliente saca los correos de sus personas', async () => {
+    const user = userEvent.setup()
+    renderModal({ clients: WITH_CONTACTS, meeting: existing })
+    await user.click(screen.getByLabelText('Quitar a Banco Exterior'))
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(mockUpdateMeeting).toHaveBeenCalled())
+    expect(mockUpdateMeeting.mock.calls[0][1].gcal_emails).toEqual(['suelto@x.com'])
+  })
+
+  it('una reunión anterior a las invitaciones no ofrece invitar ni envía gcal_emails', async () => {
+    const user = userEvent.setup()
+    renderModal({
+      clients: WITH_CONTACTS,
+      meeting: { ...existing, gcal_sync: false, gcal_emails: [] },
+    })
+    expect(screen.queryByLabelText(/personas sin ficha/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(mockUpdateMeeting).toHaveBeenCalled())
+    expect(mockUpdateMeeting.mock.calls[0][1]).not.toHaveProperty('gcal_emails')
+  })
+})

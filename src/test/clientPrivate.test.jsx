@@ -19,10 +19,10 @@ const mockLoadClientPrivate = vi.fn()
 const mockUpsertClientPrivate = vi.fn()
 
 vi.mock('../components/metricas/metricsApi', () => ({
-  createClient:         (...a) => mockCreateClient(...a),
-  updateClient:          (...a) => mockUpdateClient(...a),
-  loadClientPrivate:     (...a) => mockLoadClientPrivate(...a),
-  upsertClientPrivate:   (...a) => mockUpsertClientPrivate(...a),
+  createClient: (...a) => mockCreateClient(...a),
+  updateClient: (...a) => mockUpdateClient(...a),
+  loadClientPrivate: (...a) => mockLoadClientPrivate(...a),
+  upsertClientPrivate: (...a) => mockUpsertClientPrivate(...a),
 }))
 
 let mockUserProfile
@@ -34,10 +34,22 @@ import ClientModal from '../components/empresa/ClientModal'
 
 const MOCK_LINES = [{ id: 'line-1', name: 'Georgina', color: '#FAB51A' }]
 const BASE_CLIENT = {
-  id: 'c-1', name: 'Banco Exterior', logo_url: null, line_id: 'line-1',
-  payment_day: null, monthly_fee: null, campaign_budget: null, website: null,
-  social_links: [], contacts: [], anniversary_date: null, mdn_since: null,
-  social_manager_id: null, designer_id: null, audiovisual_ids: [], apoyo_ids: [],
+  id: 'c-1',
+  name: 'Banco Exterior',
+  logo_url: null,
+  line_id: 'line-1',
+  payment_day: null,
+  monthly_fee: null,
+  campaign_budget: null,
+  website: null,
+  social_links: [],
+  contacts: [],
+  anniversary_date: null,
+  mdn_since: null,
+  social_manager_id: null,
+  designer_id: null,
+  audiovisual_ids: [],
+  apoyo_ids: [],
 }
 
 function renderEdit(overrides = {}) {
@@ -49,7 +61,7 @@ function renderEdit(overrides = {}) {
       onClose={vi.fn()}
       onSaved={vi.fn()}
       {...overrides}
-    />
+    />,
   )
 }
 
@@ -62,7 +74,7 @@ function renderCreate(overrides = {}) {
       onClose={vi.fn()}
       onSaved={vi.fn()}
       {...overrides}
-    />
+    />,
   )
 }
 
@@ -72,10 +84,12 @@ describe('ClientModal — datos privados (teléfono / correo Instagram)', () => 
     mockLoadClientPrivate.mockResolvedValue({ data: null, error: null })
     mockUpsertClientPrivate.mockResolvedValue({ data: null, error: null })
     mockCreateClient.mockResolvedValue({
-      data: { ...BASE_CLIENT, id: 'c-new', name: 'Test' }, error: null,
+      data: { ...BASE_CLIENT, id: 'c-new', name: 'Test' },
+      error: null,
     })
     mockUpdateClient.mockResolvedValue({
-      data: { ...BASE_CLIENT }, error: null,
+      data: { ...BASE_CLIENT },
+      error: null,
     })
   })
 
@@ -106,7 +120,8 @@ describe('ClientModal — datos privados (teléfono / correo Instagram)', () => 
   it('nivel 4 en edición: carga y vuelca el dato privado existente', async () => {
     mockUserProfile = { user_id: 'u-4', company_id: 'co-1', access_level: 4, admin: false }
     mockLoadClientPrivate.mockResolvedValue({
-      data: { phone: '+58 412 1234567', instagram_email: 'cuenta@ig.com' }, error: null,
+      data: { phone: '+58 412 1234567', instagram_email: 'cuenta@ig.com' },
+      error: null,
     })
     renderEdit()
     await waitFor(() => expect(mockLoadClientPrivate).toHaveBeenCalledWith('c-1'))
@@ -158,5 +173,33 @@ describe('ClientModal — datos privados (teléfono / correo Instagram)', () => 
         instagram_email: '',
       })
     })
+  })
+})
+
+describe('ClientModal — correo de las personas de la empresa', () => {
+  const client = { ...BASE_CLIENT, contacts: [{ name: 'María', role: '', email: '' }] }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockUserProfile = { user_id: 'u-2', company_id: 'co-1', access_level: 2, admin: false }
+    mockUpdateClient.mockResolvedValue({ data: client, error: null })
+  })
+
+  it('guarda el correo normalizado', async () => {
+    const user = userEvent.setup()
+    renderEdit({ client })
+    await user.type(screen.getByPlaceholderText('persona@empresa.com'), 'Maria@Banco.com')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(mockUpdateClient).toHaveBeenCalled())
+    expect(JSON.stringify(mockUpdateClient.mock.calls[0])).toContain('"email":"maria@banco.com"')
+  })
+
+  it('no guarda si el formato es inválido', async () => {
+    const user = userEvent.setup()
+    renderEdit({ client })
+    await user.type(screen.getByPlaceholderText('persona@empresa.com'), 'maria@banco')
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(screen.getByText('El correo de «María» no es válido.')).toBeInTheDocument()
+    expect(mockUpdateClient).not.toHaveBeenCalled()
   })
 })

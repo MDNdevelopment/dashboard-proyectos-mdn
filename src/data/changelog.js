@@ -12,6 +12,7 @@ export const CHANGELOG = [
     version: '1.2.0',
     title: 'Mejoras en Campañas y Empresa',
     changes: [
+      'Reuniones: ahora puedes invitar por correo a las personas del cliente (o escribir correos a mano) y reciben la invitación de Google Calendar; antes de enviarla se pide confirmación. En la ficha del cliente, cada persona de la empresa ahora tiene un campo de correo.',
       'En el «Chequeo de temporada», las casillas Jefe y SM ya no ofrecen a los Community Manager: solo aparecen las social del equipo de Redes (y los jefes de línea en Jefe).',
       'Corregido en el «Chequeo de temporada»: las casillas Jefe y SM ahora ofrecen a todo el equipo de Redes de MAPPI (y a los jefes de línea en Jefe), en vez de una lista fija copiada de la hoja de Google, a la que le faltaban varias social. Cuando entra o sale alguien del equipo, la lista se actualiza sola. También se corrigió que la columna Formato no se podía guardar («No se pudo guardar el cambio»), y ahora cada columna ofrece «Sin formato» / «Sin estado» para volver a dejarla en blanco después de haberla cambiado.',
       'Campañas → Tácticas: cada táctica ahora puede guardar su «Táctica presentación», el link a la página web donde se presentó (por ejemplo en Netlify), aparte del documento en Drive. Se carga en el formulario de la táctica y aparece como botón en el detalle, en la ficha de la marca y en «Base».',
