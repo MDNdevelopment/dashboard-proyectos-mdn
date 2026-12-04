@@ -305,6 +305,15 @@ describe('MeetingModal — invitados del cliente por correo', () => {
     expect(mockCreateMeeting.mock.calls[0][1].gcal_emails).toEqual([])
   })
 
+  it('"Volver" cierra la confirmación sin guardar y conserva lo elegido', async () => {
+    const user = userEvent.setup()
+    await createWithMaria(user)
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(mockCreateMeeting).not.toHaveBeenCalled()
+    expect(screen.getByRole('checkbox', { name: /María López/ })).toBeChecked()
+  })
+
   it('incluye el correo escrito aunque no se haya tocado "Agregar"', async () => {
     const user = userEvent.setup()
     renderModal()

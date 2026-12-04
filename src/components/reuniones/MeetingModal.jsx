@@ -267,6 +267,11 @@ export default function MeetingModal({
               selectedIds={attendeeIds}
               onChange={setAttendeeIds}
             />
+            {syncs && attendeeIds.length > 0 && (
+              <p className="text-[13px] text-[#888] mt-1.5">
+                Recibirán la invitación de Google Calendar en su correo de MAPPI.
+              </p>
+            )}
           </div>
 
           <div>
@@ -317,10 +322,17 @@ export default function MeetingModal({
 
       {pending && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/40">
+          <button
+            type="button"
+            aria-label="Cerrar confirmación"
+            tabIndex={-1}
+            onClick={() => setPending(null)}
+            className="absolute inset-0 cursor-default"
+          />
           <div
             role="dialog"
             aria-label="Enviar invitación"
-            className="bg-white rounded-2xl shadow-xl w-full max-w-sm max-h-[80vh] flex flex-col p-6"
+            className="relative bg-white rounded-2xl shadow-xl w-full max-w-sm max-h-[80vh] flex flex-col p-6"
           >
             <h3 className="text-[17px] font-bold text-[#111] mb-2">¿Enviar invitación?</h3>
             <p className="text-[14px] text-[#555] mb-2">
@@ -331,7 +343,19 @@ export default function MeetingModal({
                 <li key={email}>{email}</li>
               ))}
             </ul>
-            <div className="flex justify-end gap-2">
+            {attendeeIds.length > 0 && (
+              <p className="text-[13px] text-[#888] mb-4">
+                El equipo MDN seleccionado la recibe en cualquier caso.
+              </p>
+            )}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPending(null)}
+                className="mr-auto text-[14px] font-semibold text-[#888] hover:text-[#111] py-2.5"
+              >
+                Volver
+              </button>
               <button
                 type="button"
                 onClick={() => confirmInvites(false)}

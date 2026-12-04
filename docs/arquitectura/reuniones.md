@@ -35,7 +35,7 @@ Tabla `meetings`: `id, company_id, title, client_id→metric_clients (SET NULL),
 
 ### Invitaciones por Google Calendar
 - `gcal_emails`: correos externos confirmados, normalizados (`src/utils/emails.js`). Una persona del cliente (`metric_clients.contacts[].email`) aparece marcada si su correo está en la lista. Quitar un cliente quita los correos de sus personas.
-- Al guardar con correos nuevos se pide confirmación («Sí, enviar» / «No enviar», que guarda sin los nuevos). El equipo MDN (`attendee_ids`) se invita sin preguntar.
+- Al guardar con correos nuevos se pide confirmación («Sí, enviar» / «No enviar», que guarda sin los nuevos / «Volver», que regresa al formulario sin guardar). El equipo MDN (`attendee_ids`) se invita sin preguntar.
 - `gcal_sync=false` (reuniones previas a la función): nunca se envían y el formulario no ofrece invitados. Las nuevas nacen en `true`.
 - Cambiar fecha, reagendar o cancelar con invitados muestra el aviso de que se les notificará.
 - Trigger `trigger_notify_meetings_gcal` (`notify_meetings_gcal()`, pg_net) en INSERT/UPDATE/DELETE → n8n. En UPDATE solo avisa si cambian título, horario, modalidad, lugar/link, notas, participantes, correos o marcas, o si `status` entra o sale de `cancelada`.
