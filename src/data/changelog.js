@@ -12,6 +12,7 @@ export const CHANGELOG = [
     version: '1.2.0',
     title: 'Mejoras en Campañas y Empresa',
     changes: [
+      'En el «Chequeo de temporada» ahora puedes agrupar las cuentas por SM: al hacer clic en el encabezado «SM» quedan seguidas todas las cuentas de cada social, con su nombre y cuántas cuentas lleva (un clic ordena de la A a la Z, otro de la Z a la A y el tercero vuelve a la vista normal). Se usa la social que aparece en la casilla, aunque la hayan cambiado a mano para la temporada.',
       'Reuniones: ahora puedes invitar por correo a las personas del cliente (o escribir correos a mano) y reciben la invitación de Google Calendar; antes de enviarla se pide confirmación. En la ficha del cliente, cada persona de la empresa ahora tiene un campo de correo.',
       'En el «Chequeo de temporada», las casillas Jefe y SM ya no ofrecen a los Community Manager: solo aparecen las social del equipo de Redes (y los jefes de línea en Jefe).',
       'Corregido en el «Chequeo de temporada»: las casillas Jefe y SM ahora ofrecen a todo el equipo de Redes de MAPPI (y a los jefes de línea en Jefe), en vez de una lista fija copiada de la hoja de Google, a la que le faltaban varias social. Cuando entra o sale alguien del equipo, la lista se actualiza sola. También se corrigió que la columna Formato no se podía guardar («No se pudo guardar el cambio»), y ahora cada columna ofrece «Sin formato» / «Sin estado» para volver a dejarla en blanco después de haberla cambiado.',

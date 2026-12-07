@@ -336,3 +336,47 @@ export function resolveAssignee(index, role, client, line) {
   if (manual) return { userId: manual.user_id ?? null, overridden: true, mappiUserId }
   return { userId: mappiUserId, overridden: false, mappiUserId }
 }
+
+/** Orden del agrupado por SM: apagado → A→Z → Z→A → apagado. */
+export const SM_SORT_CYCLE = { off: 'asc', asc: 'desc', desc: 'off' }
+
+/** Nombre completo para mostrar y ordenar a una persona. */
+export function personName(user) {
+  if (!user) return ''
+  return [user.first_name, user.last_name].filter(Boolean).join(' ').trim()
+}
+
+/**
+ * Agrupa las cuentas por el SM que muestra la casilla (la asignación manual de la temporada
+ * si existe; si no, el de MAPPI), para ver seguidas todas las cuentas de cada social.
+ * Los grupos van por nombre del SM (`direction` 'asc' o 'desc') y las cuentas de cada grupo por
+ * nombre; las cuentas sin SM van siempre al final, en un grupo «Sin SM».
+ * @param {Array} clients
+ * @param {{ assignmentIndex: Map, lineOf: (client) => object|undefined, usersById: Map,
+ *           direction?: 'asc'|'desc' }} opts
+ * @returns {Array<{ key: string, label: string, clients: Array }>}
+ */
+export function groupClientsBySm(
+  clients,
+  { assignmentIndex, lineOf, usersById, direction = 'asc' },
+) {
+  const groups = new Map()
+  for (const client of clients) {
+    const { userId } = resolveAssignee(assignmentIndex, 'sm', client, lineOf(client))
+    const key = userId ?? ''
+    if (!groups.has(key)) {
+      const label = userId ? personName(usersById.get(userId)) || 'SM desconocido' : 'Sin SM'
+      groups.set(key, { key: key || 'sin-sm', label, clients: [] })
+    }
+    groups.get(key).clients.push(client)
+  }
+  const byName = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })
+  const sign = direction === 'desc' ? -1 : 1
+  const result = [...groups.entries()]
+    .filter(([key]) => key !== '')
+    .map(([, g]) => g)
+    .sort((a, b) => sign * byName(a.label, b.label))
+  if (groups.has('')) result.push(groups.get(''))
+  for (const g of result) g.clients.sort((a, b) => byName(a.name, b.name))
+  return result
+}

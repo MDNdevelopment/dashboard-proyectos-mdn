@@ -300,3 +300,80 @@ describe('TemporadaGrid', () => {
     expect(within(row).getAllByRole('cell')[0].className).toContain('group-hover:bg-[#faf9f5]')
   })
 })
+
+describe('TemporadaGrid · agrupar por SM', () => {
+  const CLIENTS_SM = [
+    { id: 'a', name: 'Zeta', line_id: 'l1', social_manager_id: 'u-sm' },
+    { id: 'b', name: 'Beta', line_id: 'l1', social_manager_id: 'u-sabrina' },
+    { id: 'c', name: 'Alfa', line_id: null, social_manager_id: 'u-sm' },
+  ]
+  const rowNames = () =>
+    screen
+      .getAllByRole('row')
+      .map((r) => r.querySelector('td')?.textContent)
+      .filter(Boolean)
+
+  it('el encabezado SM agrupa por social (A→Z, Z→A y apagado)', () => {
+    renderGrid({ clients: CLIENTS_SM, groupByLine: true })
+    const header = screen.getByRole('button', { name: 'SM' })
+    expect(rowNames()).toEqual(['Línea Uno', 'Zeta', 'Beta', 'Independientes', 'Alfa'])
+
+    fireEvent.click(header)
+    expect(rowNames()).toEqual([
+      'Maria Y · 2 cuentas',
+      'Alfa',
+      'Zeta',
+      'Sabrina B · 1 cuenta',
+      'Beta',
+    ])
+    expect(header.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+
+    fireEvent.click(header)
+    expect(rowNames()).toEqual([
+      'Sabrina B · 1 cuenta',
+      'Beta',
+      'Maria Y · 2 cuentas',
+      'Alfa',
+      'Zeta',
+    ])
+    expect(header.closest('th')).toHaveAttribute('aria-sort', 'descending')
+
+    fireEvent.click(header)
+    expect(rowNames()).toEqual(['Línea Uno', 'Zeta', 'Beta', 'Independientes', 'Alfa'])
+    expect(header.closest('th')).not.toHaveAttribute('aria-sort')
+  })
+
+  it('al cambiar el SM a mano la cuenta pasa al grupo de la persona nueva', () => {
+    const props = {
+      lines: LINES,
+      clients: CLIENTS_SM,
+      rows: [],
+      slots: SLOTS,
+      users: USER_LIST,
+      usersById: USERS,
+      generalLineId: 'gen',
+      groupByLine: false,
+      canManage: true,
+      onCellChange: vi.fn(),
+      onAssign: vi.fn(),
+    }
+    const { rerender } = render(<TemporadaGrid {...props} assignments={[]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'SM' }))
+    expect(rowNames()).toEqual([
+      'Maria Y · 2 cuentas',
+      'Alfa',
+      'Zeta',
+      'Sabrina B · 1 cuenta',
+      'Beta',
+    ])
+
+    // Llega (por realtime o por el propio cambio) la asignación manual de Beta a Maria.
+    rerender(
+      <TemporadaGrid
+        {...props}
+        assignments={[{ id: 'x', client_id: 'b', role: 'sm', user_id: 'u-sm' }]}
+      />,
+    )
+    expect(rowNames()).toEqual(['Maria Y · 3 cuentas', 'Alfa', 'Beta', 'Zeta'])
+  })
+})
