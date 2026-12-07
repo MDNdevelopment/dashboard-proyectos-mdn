@@ -106,7 +106,7 @@ const WRITER_TOOLS = [
   {
     name: 'create_meeting',
     description:
-      'Agenda una reunión nueva en el módulo de Reuniones, a nombre de quien está usando esta conexión ahora mismo. Antes de llamarla, resuelve con query_database los client_ids (metric_clients.id, si aplica) y los attendee_ids (users.user_id de personas activas) — nunca inventes esos IDs. Notifica automáticamente por app y correo a los participantes agregados.',
+      'Agenda una reunión nueva en el módulo de Reuniones, a nombre de quien está usando esta conexión ahora mismo. Antes de llamarla, resuelve con query_database los client_ids (metric_clients.id, si aplica) y los attendee_ids (users.user_id de personas activas) — nunca inventes esos IDs. Notifica automáticamente a los participantes agregados (en la app y con la invitación de calendario).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -125,6 +125,12 @@ const WRITER_TOOLS = [
           type: 'array',
           items: { type: 'string' },
           description: 'user_id(s) de los participantes',
+        },
+        gcal_emails: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'Correos externos (personas del cliente: metric_clients.contacts[].email) a invitar por Google Calendar. Confirma la lista con la persona antes de enviarla; en una edición reemplaza la lista completa.',
         },
         client_ids: {
           type: 'array',
@@ -156,6 +162,12 @@ const WRITER_TOOLS = [
         meeting_url: { type: 'string' },
         notes: { type: 'string' },
         attendee_ids: { type: 'array', items: { type: 'string' } },
+        gcal_emails: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'Correos externos (personas del cliente: metric_clients.contacts[].email) a invitar por Google Calendar. Confirma la lista con la persona antes de enviarla; en una edición reemplaza la lista completa.',
+        },
         client_ids: { type: 'array', items: { type: 'string' } },
         status: { type: 'string', enum: ['programada', 'realizada', 'cancelada'] },
         minuta_url: { type: 'string', description: 'Link de Google Drive con la minuta' },

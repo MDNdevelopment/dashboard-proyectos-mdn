@@ -4,6 +4,7 @@
  * del insert/update/delete de supabase-js).
  */
 import { supabase } from '../../supabase'
+import { uniqueEmails } from '../../utils/emails'
 
 // ─── Lectura ──────────────────────────────────────────────────────────────────
 
@@ -231,8 +232,11 @@ function sanitizeFields(fields) {
     status,
     minuta_url,
     minuta_text,
+    gcal_emails,
   } = fields
   const out = {}
+  // gcal_event_id y gcal_sync no se escriben desde la app.
+  if (gcal_emails !== undefined) out.gcal_emails = uniqueEmails(gcal_emails)
   if (title !== undefined) out.title = title
   if (starts_at !== undefined) out.starts_at = starts_at
   if (ends_at !== undefined) out.ends_at = ends_at || null

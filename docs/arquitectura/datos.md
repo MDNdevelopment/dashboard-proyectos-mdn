@@ -21,7 +21,7 @@ Catálogo del estado actual. Leyenda FK: `──→` FK declarada · `··→` r
 
 ### `metric_clients`
 - Cartera de clientes. FK `line_id→metric_lines` (SET NULL).
-- Columnas: `contacts jsonb`, `social_links jsonb`, `anniversary_date date`, `mdn_since date`, `monthly_fee numeric`, `campaign_budget numeric` (presupuesto mensual Ads; visible a todos, no gated), `social_manager_id text`, `designer_id text`, `audiovisual_ids jsonb`, `apoyo_ids jsonb`, `rif text` (RIF, texto libre; `ClientModal` / `ClientFichaContent`).
+- Columnas: `contacts jsonb` (`[{name, role, email, birth_day, birth_month}]`), `social_links jsonb`, `anniversary_date date`, `mdn_since date`, `monthly_fee numeric`, `campaign_budget numeric` (presupuesto mensual Ads; visible a todos, no gated), `social_manager_id text`, `designer_id text`, `audiovisual_ids jsonb`, `apoyo_ids jsonb`, `rif text` (RIF, texto libre; `ClientModal` / `ClientFichaContent`).
 - Baja: `deleted_at timestamptz` (soft delete), `baja_incluye_mes boolean` default `true` (si el mes de baja cuenta en reportes), `contract_end date` (prioridad sobre `deleted_at` en `clientInMonth`; al fijarlo `cleanupClientAfterContractEnd` borra reportes guardados de meses posteriores salvo cerrados), `contract_end_reason text`.
 - Cambio de línea diferido: `pending_line_id uuid` + `line_change_at date` (1° del mes siguiente) + `pending_task_assignee text` (responsable manual si la línea destino no tiene jefe, p.ej. Independientes). El pg_cron `apply_due_client_line_moves` (diario 10:00 UTC) flipea `line_id`, limpia staff y mueve tareas abiertas.
 - API: `loadClients` excluye archivados por defecto (`{ includeArchived: false }`); `{ includeArchived: true }` en `OperacionesView`/`FinanzasView` (nombres históricos) y `ClientsView` (vista por mes, toggle archivados). `deleteClient(clientId, { incluyeMes, contractEnd, reason })` hace UPDATE de `deleted_at`, `baja_incluye_mes`, `contract_end`, `contract_end_reason`; `restoreClient` pone `deleted_at`, `contract_end`, `contract_end_reason` en `null`.
@@ -135,6 +135,7 @@ Catálogo del estado actual. Leyenda FK: `──→` FK declarada · `··→` r
 ### `meetings`
 - Reuniones (§2.11). FK `client_id→metric_clients` (SET NULL; `client_name` snapshot), `line_id→metric_lines` (SET NULL; snapshot de la línea del cliente). Varias marcas: `client_ids[]`/`client_names[]`, `line_ids[]`.
 - `attendee_ids text[]` sin FK; `created_by` ··→ users.
+- `gcal_emails text[]` (invitados externos), `gcal_event_id` (lo escribe n8n), `gcal_sync` (false = no se envía a Google Calendar). Trigger `notify_meetings_gcal` → n8n.
 - `status`: `programada`/`realizada`/`cancelada` (manual). Al `realizada`, opcionales `minuta_url` (link Drive) y `minuta_text` (resumen).
 - Triggers + cron de notificación. RLS: SELECT autenticados; escritura `user_can('reuniones.manage')`. Realtime.
 
