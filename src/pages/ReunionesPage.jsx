@@ -6,7 +6,9 @@ import { loadClients, loadCompanyEmployees } from '../components/metricas/metric
 import CalendarView from '../components/reuniones/CalendarView'
 import MeetingModal from '../components/reuniones/MeetingModal'
 import MeetingDetail from '../components/reuniones/MeetingDetail'
+import StaleClientsModal from '../components/reuniones/StaleClientsModal'
 import { unmarkMeetingHeld } from '../components/reuniones/meetingsApi'
+import { staleMeetingClients } from '../utils/reunionesMeta'
 
 export default function ReunionesPage() {
   const { userProfile, can = () => true } = useAuth()
@@ -29,6 +31,9 @@ export default function ReunionesPage() {
   // Convención del proyecto: undefined = cerrado, null = crear, objeto = editar.
   const [modalMeeting, setModalMeeting] = useState(undefined)
   const [modalDefaultDate, setModalDefaultDate] = useState(null)
+  // Marcas preseleccionadas al crear desde el modal "Crítico".
+  const [modalDefaultClientIds, setModalDefaultClientIds] = useState([])
+  const [staleOpen, setStaleOpen] = useState(false)
   // Vista de solo lectura (undefined = cerrada, objeto = viendo) — se abre al hacer click
   // en una reunión, antes de entrar a edición (mismo patrón que AdsDetail → AdsForm).
   const [viewMeeting, setViewMeeting] = useState(undefined)
@@ -92,10 +97,21 @@ export default function ReunionesPage() {
     )
   }, [searchParams, meetings])
 
+  function openCreate(date, clientIds = []) {
+    setModalDefaultDate(date)
+    setModalDefaultClientIds(clientIds)
+    setModalMeeting(null)
+  }
+
   function handleDayClick(date) {
     if (!canManage) return
-    setModalDefaultDate(date)
-    setModalMeeting(null)
+    openCreate(date)
+  }
+
+  /** Clic en un avatar del modal "Crítico": agendar con esa marca ya seleccionada. */
+  function handleScheduleStale(client) {
+    setStaleOpen(false)
+    openCreate(new Date(), [client.id])
   }
 
   // Ver una reunión es universal (cualquier autenticado) — solo editar/gestionar sigue
@@ -156,6 +172,10 @@ export default function ReunionesPage() {
 
   // Reuniones que se le pasan al calendario: TODAS (cualquier mes, igual que hoy — para no
   // romper los días de desborde del grid), filtradas por estado/modalidad/alcance.
+  // Marcas con +20 días sin reunión realizada. Se deriva de `meetings` (realtime), así que
+  // marcar una reunión como realizada la saca de la lista al instante.
+  const staleRows = canManage ? staleMeetingClients(clients, meetings) : []
+
   const calendarMeetings = meetings
     .filter((m) => statusFilter === 'todas' || m.status === statusFilter)
     .filter((m) => modalityFilter === 'todas' || m.modality === modalityFilter)
@@ -174,25 +194,45 @@ export default function ReunionesPage() {
             </p>
           </div>
           {canManage && (
-            <button
-              onClick={() => {
-                setModalDefaultDate(new Date())
-                setModalMeeting(null)
-              }}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 bg-[#111] text-white text-[15px] font-bold px-4 py-2.5 rounded-xl hover:bg-[#222] transition-colors"
-            >
-              <svg
-                width="11"
-                height="11"
-                viewBox="0 0 12 12"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.8"
+            <div className="flex gap-2 w-full sm:w-auto">
+              {!loading && staleRows.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStaleOpen(true)}
+                  title="Marcas con +20 días sin reunión"
+                  className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-white border border-[#c62828] text-[#c62828] text-[15px] font-bold px-4 py-2.5 rounded-xl hover:bg-[#fdecea] transition-colors"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+                    <path
+                      d="M8 2L1.5 13.5h13L8 2zM8 6.5v3M8 11.5v.01"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  Crítico
+                  <span className="font-mono text-[13px] bg-[#c62828] text-white rounded-full px-2 py-0.5 leading-none">
+                    {staleRows.length}
+                  </span>
+                </button>
+              )}
+              <button
+                onClick={() => openCreate(new Date())}
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 bg-[#111] text-white text-[15px] font-bold px-4 py-2.5 rounded-xl hover:bg-[#222] transition-colors"
               >
-                <path d="M6 1v10M1 6h10" strokeLinecap="round" />
-              </svg>
-              Nueva reunión
-            </button>
+                <svg
+                  width="11"
+                  height="11"
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.8"
+                >
+                  <path d="M6 1v10M1 6h10" strokeLinecap="round" />
+                </svg>
+                Nueva reunión
+              </button>
+            </div>
           )}
         </div>
 
@@ -261,10 +301,19 @@ export default function ReunionesPage() {
         <MeetingModal
           meeting={modalMeeting}
           defaultDate={modalDefaultDate}
+          defaultClientIds={modalDefaultClientIds}
           clients={clients}
           employees={employees}
           onClose={() => setModalMeeting(undefined)}
           onSaved={handleSaved}
+        />
+      )}
+
+      {staleOpen && (
+        <StaleClientsModal
+          rows={staleRows}
+          onSchedule={handleScheduleStale}
+          onClose={() => setStaleOpen(false)}
         />
       )}
 
