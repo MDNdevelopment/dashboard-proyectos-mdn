@@ -42,7 +42,6 @@
       "Bash(git push origin main*)",
       "Bash(git push origin HEAD:main*)",
       "Bash(gh pr merge*)",
-      "mcp__mappi__create_task",
       "mcp__mappi__delete_meeting",
       "mcp__mappi__delete_cnp"
     ]
