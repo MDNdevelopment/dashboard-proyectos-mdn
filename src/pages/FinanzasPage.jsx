@@ -9,6 +9,7 @@ import MonthPeriodPicker, {
   thisMonthStr,
   monthStrToDate,
 } from '../components/common/MonthPeriodPicker'
+import CierreMes from '../components/finanzas/CierreMes'
 import DashboardView from '../components/finanzas/DashboardView'
 import LibroView from '../components/finanzas/LibroView'
 import * as api from '../components/finanzas/libroApi'
@@ -19,7 +20,7 @@ const TABS = [
   ...VISTAS.map((v) => ({ ...v, path: `/finanzas/${v.key}` })),
 ]
 
-const VACIO = { tablas: [], pcts: PCTS_DEFAULT }
+const VACIO = { tablas: [], pcts: PCTS_DEFAULT, cerrado: false }
 
 export default function FinanzasPage() {
   const { userProfile, can = () => true } = useAuth()
@@ -40,7 +41,7 @@ export default function FinanzasPage() {
   const tabs = TABS.filter((t) => can(`finanzas.${t.key}`)).map((t) =>
     t.key === 'cuentas' ? { ...t, label: `${t.label} ${nombreMes}` } : t,
   )
-  const canEdit = can('finanzas.libro.manage')
+  const puedeCerrar = can('finanzas.libro.cerrar_mes')
 
   useEffect(() => {
     if (userProfile == null || can(`finanzas.${activeKey}`)) return
@@ -53,6 +54,8 @@ export default function FinanzasPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [abriendo, setAbriendo] = useState(false)
+  // Mes cerrado: solo lectura para todos (la BD lo hace cumplir con triggers).
+  const canEdit = can('finanzas.libro.manage') && !libro.cerrado
 
   const filasRef = useRef(filas)
   filasRef.current = filas
@@ -101,7 +104,7 @@ export default function FinanzasPage() {
         if (inicial) setLoading(false)
         return true
       }
-      setLibro({ tablas: res.tablas, pcts: res.pcts })
+      setLibro({ tablas: res.tablas, pcts: res.pcts, cerrado: res.cerrado })
       const e = escriturasRef.current
       if (!inicial && (e.activas > 0 || e.version !== antes)) return false
       // Las filas de una tabla que otro eliminó no se conservan: no podrían guardarse.
@@ -189,6 +192,13 @@ export default function FinanzasPage() {
     setAbriendo(false)
   }
 
+  async function onCambiarCierre(cerrado) {
+    await ejecutar(
+      api.cambiarCierre({ companyId, year, month, cerrado }),
+      cerrado ? 'No se pudo cerrar el mes.' : 'No se pudo reabrir el mes.',
+    )
+  }
+
   const orden = () => libro.tablas.reduce((m, t) => Math.max(m, Number(t.orden)), 0) + 1
 
   const vistaProps = {
@@ -206,16 +216,28 @@ export default function FinanzasPage() {
       <div className={`min-w-0 space-y-4 ${activeKey === 'dashboard' ? 'max-w-6xl mx-auto' : ''}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[24px] font-bold text-[#111]">Finanzas</h1>
-          <MonthPeriodPicker
-            value={monthStr}
-            onChange={(next) =>
-              setSearchParams((prev) => {
-                const p = new URLSearchParams(prev)
-                p.set('mes', next)
-                return p
-              })
-            }
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            {!loading && libro.tablas.length > 0 && (
+              <CierreMes
+                key={monthStr}
+                cerrado={libro.cerrado}
+                nombreMes={`${nombreMes} ${year}`}
+                puedeCerrar={puedeCerrar}
+                ocupado={status === 'pending' || status === 'saving'}
+                onCambiar={onCambiarCierre}
+              />
+            )}
+            <MonthPeriodPicker
+              value={monthStr}
+              onChange={(next) =>
+                setSearchParams((prev) => {
+                  const p = new URLSearchParams(prev)
+                  p.set('mes', next)
+                  return p
+                })
+              }
+            />
+          </div>
         </div>
 
         <nav className="flex gap-1 overflow-x-auto">

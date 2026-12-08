@@ -97,4 +97,20 @@ describe('libroApi', () => {
     const r = await api.loadTendencia('co', 2027, 2)
     expect(r.tablas.map((x) => x.id)).toEqual(['a', 'b'])
   })
+
+  it('lee si el mes está cerrado', async () => {
+    db.respuestas = [
+      ok([]),
+      ok({ pct_gastos: '72', pct_socios: '18', pct_ganancia: '10', closed: true }),
+    ]
+    const r = await api.loadLibroMes('co', 2026, 11)
+    expect(r.cerrado).toBe(true)
+  })
+
+  it('cerrar o reabrir solo manda closed, sin tocar los %', async () => {
+    await api.cambiarCierre({ companyId: 'co', year: 2026, month: 11, cerrado: true })
+    const fila = paso(db.llamadas[0], 'upsert')[1]
+    expect(db.llamadas[0].tabla).toBe('fin_libro_meses')
+    expect(fila).toEqual({ company_id: 'co', year: 2026, month: 11, closed: true })
+  })
 })

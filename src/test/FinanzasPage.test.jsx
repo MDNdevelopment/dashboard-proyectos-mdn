@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   renombrarTabla: vi.fn(),
   borrarTabla: vi.fn(),
   loadMesAnterior: vi.fn(),
+  cambiarCierre: vi.fn(),
 }))
 vi.mock('../components/finanzas/libroApi', () => api)
 vi.mock('../components/metricas/metricsApi', () => ({
@@ -54,6 +55,7 @@ beforeEach(() => {
   api.guardarFilas.mockResolvedValue({ error: null })
   api.loadTendencia.mockResolvedValue({ tablas: [], filas: [], error: null })
   api.abrirMes.mockResolvedValue({ error: null })
+  api.cambiarCierre.mockResolvedValue({ error: null })
 })
 
 describe('FinanzasPage', () => {
@@ -102,5 +104,39 @@ describe('FinanzasPage', () => {
     renderAt('/finanzas/cuentas', (c) => c !== 'finanzas.cuentas')
     await screen.findByText('Cartera del mes')
     expect(screen.queryByRole('button', { name: /Ganancia socio/ })).not.toBeInTheDocument()
+  })
+
+  it('cerrar el mes pide confirmación y lo deja en solo lectura', async () => {
+    const user = userEvent.setup()
+    renderAt('/finanzas/distribucion?mes=2026-11')
+    await screen.findByLabelText('Descripción, fila 1')
+    await user.click(screen.getByRole('button', { name: 'Cerrar mes' }))
+    expect(api.cambiarCierre).not.toHaveBeenCalled()
+    api.loadLibroMes.mockResolvedValue({ ...libro, cerrado: true })
+    await user.click(screen.getByRole('button', { name: 'Sí, cerrar' }))
+    expect(api.cambiarCierre).toHaveBeenCalledWith({
+      companyId: 'co-1',
+      year: 2026,
+      month: 11,
+      cerrado: true,
+    })
+    expect(await screen.findByText('Mes cerrado')).toBeInTheDocument()
+    expect(screen.getByLabelText('Descripción, fila 1')).toHaveAttribute('readonly')
+    expect(screen.getByText('Solo lectura')).toBeInTheDocument()
+  })
+
+  it('un mes cerrado se puede reabrir con el permiso', async () => {
+    api.loadLibroMes.mockResolvedValue({ ...libro, cerrado: true })
+    const user = userEvent.setup()
+    renderAt('/finanzas/distribucion?mes=2026-11')
+    expect(await screen.findByLabelText('Descripción, fila 1')).toHaveAttribute('readonly')
+    await user.click(screen.getByRole('button', { name: 'Reabrir mes' }))
+    expect(api.cambiarCierre).toHaveBeenCalledWith(expect.objectContaining({ cerrado: false }))
+  })
+
+  it('sin finanzas.libro.cerrar_mes no se puede cerrar ni reabrir', async () => {
+    renderAt('/finanzas/distribucion?mes=2026-11', (c) => c !== 'finanzas.libro.cerrar_mes')
+    await screen.findByLabelText('Descripción, fila 1')
+    expect(screen.queryByRole('button', { name: 'Cerrar mes' })).not.toBeInTheDocument()
   })
 })

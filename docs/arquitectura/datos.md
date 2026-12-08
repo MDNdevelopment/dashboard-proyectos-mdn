@@ -188,7 +188,7 @@ RLS de las tres tablas del libro: SELECT `user_can('finanzas')`, escritura `user
 - `tabla_id→fin_libro_tablas` (cascade), `company_id, orden, fecha, descripcion, monto_bs, tasa, monto_usd` (guardado ya calculado), `formula, cartera_ids uuid[]` (filas de cartera que cubre un cobro; sin FK), `client_id→metric_clients` (set null), `nota, updated_by, updated_at`.
 
 ### `fin_libro_meses`
-- % de reparto del mes: PK `(company_id,year,month)`, `pct_gastos, pct_socios, pct_ganancia`.
+- % de reparto y cierre del mes: PK `(company_id,year,month)`, `pct_gastos, pct_socios, pct_ganancia, closed, closed_at, closed_by`. Además de la escritura general, policies de insert/update con `finanzas.libro.cerrar_mes`; el trigger `fin_libro_meses_guard` separa qué puede cambiar cada capability. Con `closed`, triggers bloquean toda escritura del mes en `fin_libro_tablas` y `fin_libro_filas`.
 
 ### Histórico sin uso en la app
 - `fin_months`, `fin_invoices`, `fin_payments`, `fin_distributions`, `fin_month_totals`, `fin_invoice_exclusions`, `fin_rates`, `fin_fx_operations`, `fin_bs_ledger`: circuito anterior (facturas, cobros, partidas). Conservan datos, RLS (`finanzas.*.manage`/`cerrar_mes`) y triggers. No borrar sin confirmación.

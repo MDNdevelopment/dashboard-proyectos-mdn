@@ -77,6 +77,7 @@ Gotcha: el seed `20260706000002` nunca se aplicó en prod; los defaults de prod 
 - `finanzas` — módulo y lectura del libro.
 - `finanzas.dashboard`, `finanzas.relacion`, `finanzas.distribucion`, `finanzas.cuentas` — tabs.
 - `finanzas.libro.manage` — llenar y editar el libro (también en RLS).
+- `finanzas.libro.cerrar_mes` — cerrar y reabrir el mes del libro (también en RLS y trigger).
 - `finanzas.clientes.manage` — modificar datos económicos del cliente (mensualidad, día de pago, intercambio). **Único camino**: `empresa.clientes.manage` no alcanza; lo impone un trigger en `metric_clients`. Prod: nivel ≥ 4, departamento Administración, un usuario puntual y nivel ≥ 3 (`20261104120100_finanzas_clientes_manage_nivel3.sql`), así las jefas nivel 3 editan todo el cliente desde `ClientModal`.
 - `finanzas.facturacion*`, `.cobros.manage`, `.distribucion.manage`, `.cerrar_mes`, `.partidas.manage`, `.movimientos`, `.clientes`, `.divisas`: sin UI; solo quedan en la RLS de las tablas históricas.
 

@@ -2,7 +2,7 @@
 
 ## Resumen
 
-Módulo de **nivel empresa**: un "libro" libre de ingresos y egresos que replica la hoja de cálculo de Administración (Relación %, Distribución y cuentas bancarias). Administración llena tablas tipo Excel; el Dashboard (lo que ve dirección) se calcula de ellas. No hay facturas, estados, cierre de mes ni reglas que bloqueen la captura.
+Módulo de **nivel empresa**: un "libro" libre de ingresos y egresos que replica la hoja de cálculo de Administración (Relación %, Distribución y cuentas bancarias). Administración llena tablas tipo Excel; el Dashboard (lo que ve dirección) se calcula de ellas. No hay facturas ni estados; lo único que bloquea la captura es el cierre manual del mes.
 - No confundir con el `finanzas` embebido en `metric_reports.data` (§2.5, captura manual por línea y mes, `src/components/metricas/FinanzasView.jsx`).
 
 ## Rutas
@@ -22,12 +22,13 @@ Módulo de **nivel empresa**: un "libro" libre de ingresos y egresos que replica
 
 - `fin_libro_tablas`: `id, company_id, year, month, vista ('relacion'|'distribucion'|'cuentas'), rol, titulo, orden`. Único `(company_id,year,month,rol)` salvo `rol='libre'`.
 - `fin_libro_filas`: `id` (generado en el cliente), `tabla_id` (cascade), `company_id, orden, fecha, descripcion, monto_bs, tasa, monto_usd, formula, cartera_ids uuid[], client_id→metric_clients, nota, updated_by, updated_at`.
-- `fin_libro_meses`: `company_id, year, month, pct_gastos, pct_socios, pct_ganancia` (72/18/10).
+- `fin_libro_meses`: `company_id, year, month, pct_gastos, pct_socios, pct_ganancia` (72/18/10), `closed, closed_at, closed_by` (cierre del mes).
 - Tablas `fin_*` del circuito anterior (`fin_months`, `fin_invoices`, `fin_payments`, …): **histórico**, ninguna parte de la app las lee ni escribe (ver `datos.md`).
 
 ## Permisos
 
 - `finanzas` (módulo, lectura de las tres tablas), tabs `finanzas.dashboard|relacion|distribucion|cuentas`, escritura `finanzas.libro.manage` (UI y RLS, además de `company_id` propio). Sin ella todo es solo lectura.
+- `finanzas.libro.cerrar_mes`: cerrar y reabrir el mes (UI, policies propias de `fin_libro_meses` y trigger). No da permiso para tocar los %.
 - `finanzas.clientes.manage` sigue vigente: lo económico de `metric_clients` (`monthly_fee`, `payment_day`, `es_intercambio`) solo se cambia con ella (trigger `metric_clients_guard_economico()`, `ClientModal.jsx`); se edita en Empresa → Clientes.
 - Una capability sin fila en `module_permissions` queda ABIERTA: sembrar toda capability nueva con las reglas de `finanzas`.
 
@@ -39,6 +40,12 @@ Módulo de **nivel empresa**: un "libro" libre de ingresos y egresos que replica
 - Solo las tablas `libre` ("+ Tabla") se renombran o eliminan.
 - Cada dato existe una vez: Ganancia y Socios son las mismas tablas en Distribución y en Ganancia socio.
 - Cada pestaña pone todas sus tablas y paneles en una sola fila con scroll horizontal (orden en `DISPOSICION` de `LibroView`; las tablas libres al final), con un botón por bloque para saltar a él. Cada tabla tiene ancho fijo, scroll propio y encabezado y total fijos.
+
+### Cierre de mes
+- Manual: botón "Cerrar mes" junto al selector de mes (`CierreMes.jsx`), con confirmación; "Reabrir mes" en un mes cerrado. Ambos con `finanzas.libro.cerrar_mes`; se deshabilita mientras hay cambios sin guardar.
+- `cambiarCierre()` hace upsert de solo `closed` en `fin_libro_meses`; el trigger `fin_libro_meses_guard` pone `closed_at`/`closed_by`, exige la capability para cambiar `closed` y bloquea los % de un mes cerrado.
+- Un mes cerrado es solo lectura para todos (`canEdit` falso en `FinanzasPage`). En BD lo imponen `fin_libro_bloquea_tablas` y `fin_libro_bloquea_filas` (BEFORE insert/update/delete, vía `fin_libro_mes_cerrado()`); vale también por API/MCP. `service_role` (`auth.uid()` null) no pasa el chequeo de capability, pero sí el bloqueo.
+- Cerrar no crea el mes siguiente ni copia nada: el mes siguiente se empieza con "Empezar este mes".
 
 ### Solo lo que está en la hoja
 - Tablas, columnas (`COLUMNAS_POR_ROL`, `ENCABEZADOS_POR_ROL`) y paneles replican la hoja de Administración; no añadir bloques, columnas ni atajos que ella no tenga. La excepción es "+ Tabla" (tablas libres, con Bs, tasa y nota).

@@ -95,6 +95,8 @@ export async function loadLibroMes(companyId, year, month) {
           ganancia: Number(p.pct_ganancia),
         }
       : PCTS_DEFAULT,
+    cerrado: Boolean(p?.closed),
+    cerradoEn: p?.closed_at ?? null,
   }
 }
 
@@ -176,4 +178,14 @@ export async function guardarPcts({ companyId, year, month, pcts }) {
     pct_socios: pcts.socios,
     pct_ganancia: pcts.ganancia,
   })
+}
+
+/**
+ * Cierra o reabre el mes. Solo manda `closed`: si la fila del mes ya existe, sus %
+ * no se tocan; los triggers ponen `closed_at`/`closed_by` y bloquean el mes cerrado.
+ */
+export async function cambiarCierre({ companyId, year, month, cerrado }) {
+  return supabase
+    .from('fin_libro_meses')
+    .upsert({ company_id: companyId, year, month, closed: cerrado })
 }
