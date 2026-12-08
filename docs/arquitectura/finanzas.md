@@ -44,7 +44,7 @@ Módulo de **nivel empresa**: un "libro" libre de ingresos y egresos que replica
 ### Cierre de mes
 - Manual: botón "Cerrar mes" junto al selector de mes (`CierreMes.jsx`), con confirmación; "Reabrir mes" en un mes cerrado. Ambos con `finanzas.libro.cerrar_mes`; se deshabilita mientras hay cambios sin guardar.
 - `cambiarCierre()` hace upsert de solo `closed` en `fin_libro_meses`; el trigger `fin_libro_meses_guard` pone `closed_at`/`closed_by`, exige la capability para cambiar `closed` y bloquea los % de un mes cerrado.
-- Un mes cerrado es solo lectura para todos (`canEdit` falso en `FinanzasPage`). En BD lo imponen `fin_libro_bloquea_tablas` y `fin_libro_bloquea_filas` (BEFORE insert/update/delete, vía `fin_libro_mes_cerrado()`); vale también por API/MCP. `service_role` (`auth.uid()` null) no pasa el chequeo de capability, pero sí el bloqueo.
+- Un mes cerrado es solo lectura para todos (`canEdit` falso en `FinanzasPage`). En BD lo imponen `fin_libro_bloquea_tablas` y `fin_libro_bloquea_filas` (BEFORE insert/update/delete, vía `fin_libro_mes_cerrado()`); vale también por API/MCP. Son `security definer` (ven la tabla padre aunque el que escribe no pueda leerla) y dejan pasar el `set null` de `client_id` al borrar una marca. `service_role` (`auth.uid()` null) no pasa el chequeo de capability, pero sí el bloqueo.
 - Cerrar no crea el mes siguiente ni copia nada: el mes siguiente se empieza con "Empezar este mes".
 
 ### Solo lo que está en la hoja

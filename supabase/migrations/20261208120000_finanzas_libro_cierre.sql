@@ -26,6 +26,7 @@ $$;
 create or replace function public.fin_libro_bloquea_tablas()
 returns trigger
 language plpgsql
+security definer
 set search_path = public
 as $$
 begin
@@ -48,14 +49,22 @@ create trigger fin_libro_tablas_bloqueo_cierre
   before insert or update or delete on public.fin_libro_tablas
   for each row execute function public.fin_libro_bloquea_tablas();
 
+-- security definer: debe ver la tabla padre aunque el que escribe no pueda leerla.
 create or replace function public.fin_libro_bloquea_filas()
 returns trigger
 language plpgsql
+security definer
 set search_path = public
 as $$
 declare
   v_cerrado boolean := false;
 begin
+  -- El FK client_id (on delete set null) es un UPDATE: dejarlo pasar aunque el mes
+  -- esté cerrado, o borrar una marca fallaría.
+  if tg_op = 'UPDATE' and new.client_id is null and old.client_id is not null
+     and (to_jsonb(new) - 'client_id') = (to_jsonb(old) - 'client_id') then
+    return new;
+  end if;
   if tg_op <> 'INSERT' then
     select public.fin_libro_mes_cerrado(t.company_id, t.year, t.month) into v_cerrado
       from public.fin_libro_tablas t where t.id = old.tabla_id;
