@@ -11,13 +11,14 @@ Calendario compartido de reuniones (reemplaza listas por WhatsApp): crear/editar
   - `MeetingDetail.jsx`: vista solo lectura + acciones (patrón `AdsDetail.jsx`).
   - `MeetingModal.jsx`: formulario crear/editar (convención `undefined`/`null`/objeto, patrón `AdsForm.jsx`).
   - `AttendeePicker.jsx`: chips + botones rápidos por cargo.
+  - `GuestEmailsPicker.jsx`: invitados externos (personas de la ficha del cliente y correos a mano).
   - `meetingsApi.js`: CRUD, `markMeetingHeld(id)`, `unmarkMeetingHeld(id)`, `cancelMeeting(id)`, `updateMeeting`, `deleteMeeting`, `resolveClientsSnapshot`, `countMeetingsHeldForLine`, `loadHeldClientIdsForLine`.
 - `src/components/common/ClientPicker.jsx`: selector múltiple de marcas (buscador + chips, sin botones por cargo); compartido con Tareas y CNP (§2.4/§2.4quinquies).
 - `src/utils/formatDate.js` (`fmtTime12`).
 - `netlify/functions/_lib/mcpWriteMeetings.js` (escritura vía MCP).
 
 ## Datos
-Tabla `meetings`: `id, company_id, title, client_id→metric_clients (SET NULL), client_name, client_ids uuid[], client_names text[], line_id→metric_lines (SET NULL), line_ids uuid[], starts_at, ends_at, modality ('presencial'|'videollamada'), location, meeting_url, notes, attendee_ids text[], status ('programada'|'realizada'|'cancelada'), minuta_url, minuta_text, created_by, created_at, updated_at`.
+Tabla `meetings`: `id, company_id, title, client_id→metric_clients (SET NULL), client_name, client_ids uuid[], client_names text[], line_id→metric_lines (SET NULL), line_ids uuid[], starts_at, ends_at, modality ('presencial'|'videollamada'), location, meeting_url, notes, attendee_ids text[], status ('programada'|'realizada'|'cancelada'), minuta_url, minuta_text, created_by, created_at, updated_at, gcal_emails text[], gcal_event_id, gcal_sync boolean`.
 - Multi-marca: `client_ids`/`client_names`/`line_ids` son arreglos posicionales (índice `i` = misma marca en los tres), elegidos con `ClientPicker.jsx`, resueltos por `resolveClientsSnapshot`.
 - `client_id`/`client_name`/`line_id` escalares siempre = marca en posición 0 (los leen el monitor de Uso en `metricsApi.js`, tools de MAPPI en `aiChatData.js`/`aiChatTools.js` y el MCP de solo lectura, que no leen arreglos).
 - Snapshot desde `metric_clients` al crear/editar: si la marca cambia de línea luego, la reunión conserva la línea original (no falsea meses cerrados).
@@ -31,6 +32,15 @@ Tabla `meetings`: `id, company_id, title, client_id→metric_clients (SET NULL),
 - En UI, `canManage` gatea solo las acciones de `MeetingDetail` (marcar, reagendar, cancelar, Editar/Eliminar); `handleMeetingClick` no está gateado.
 
 ## Reglas de negocio
+
+### Invitaciones por Google Calendar
+- `gcal_emails`: correos externos confirmados, normalizados (`src/utils/emails.js`). Una persona del cliente (`metric_clients.contacts[].email`) aparece marcada si su correo está en la lista. Quitar un cliente quita los correos de sus personas.
+- Al guardar con correos nuevos se pide confirmación («Sí, enviar» / «No enviar», que guarda sin los nuevos / «Volver», que regresa al formulario sin guardar). El equipo MDN (`attendee_ids`) se invita sin preguntar.
+- `gcal_sync=false` (reuniones previas a la función): nunca se envían y el formulario no ofrece invitados. Las nuevas nacen en `true`.
+- Cambiar fecha, reagendar o cancelar con invitados muestra el aviso de que se les notificará.
+- Trigger `trigger_notify_meetings_gcal` (`notify_meetings_gcal()`, pg_net) en INSERT/UPDATE/DELETE → n8n. En UPDATE solo avisa si cambian título, horario, modalidad, lugar/link, notas, participantes, correos o marcas, o si `status` entra o sale de `cancelada`.
+- Payload: `{type, table, record, old_record, mdn_attendees:[{user_id,name,email}]}`, header `X-MAPPI-Secret`. URL y secreto en el vault (`n8n_meetings_webhook_url`, `n8n_meetings_webhook_secret`); sin URL no envía nada.
+- n8n identifica el evento por `meetings.id` y escribe `gcal_event_id` (la app no lo toca).
 
 ### Estados
 - `'programada'` (default) · `'realizada'` (marcado manual, sin automático por fecha) · `'cancelada'` (queda en el calendario, no se borra).
@@ -82,6 +92,8 @@ Tabla `meetings`: `id, company_id, title, client_id→metric_clients (SET NULL),
 - La escritura MCP tiene BYPASSRLS: snapshot posicional y exclusión de modalidad se reimplementan en SQL en `mcpWriteMeetings.js`; cambios a esas reglas en `meetingsApi.js` deben replicarse allí.
 
 ## Conexiones con otros módulos
+- Empresa → Clientes: correos de las personas (`contacts[].email`) como candidatos a invitados.
+- n8n (VPS) → Google Calendar: ver «Invitaciones por Google Calendar».
 - §2.5 Reportes/Operaciones: `countMeetingsHeldForLine`, `loadHeldClientIdsForLine`.
 - §2.2 Inicio (`HomePage.jsx`): "Mis reuniones".
 - §2.9 Notificaciones/correo: triggers `trigger_notify_meeting_attendees` notifican a asistentes (también con escrituras MCP). WhatsApp no implementado: sería una edge function nueva disparada por el mismo patrón de trigger sobre `notifications` que el correo.

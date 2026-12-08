@@ -56,6 +56,16 @@ describe('mcpWriteMeetings', () => {
       expect(params.slice(-6)).toEqual([null, null, [], [], null, []])
     })
 
+    it('normaliza gcal_emails y rechaza correos inválidos', async () => {
+      queryMock.mockResolvedValue({ rows: [{ id: 'meeting-1' }] })
+      const base = { title: 'x', starts_at: '2026-10-01T14:00:00Z' }
+      await createMeeting({ ...base, gcal_emails: ['A@x.com', 'a@x.com'] })
+      expect(queryMock.mock.calls[0][1]).toContainEqual(['a@x.com'])
+      await expect(createMeeting({ ...base, gcal_emails: ['nope'] })).rejects.toThrow(
+        ValidationError,
+      )
+    })
+
     it('resuelve el snapshot posicional de clientes preservando el orden de entrada', async () => {
       runInternalQueryMock.mockResolvedValue({
         rows: [

@@ -1,13 +1,15 @@
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { effectiveLineId } from '../../../utils/chequeo'
 import {
   ASSIGNMENT_LABELS,
   ASSIGNMENT_ROLES,
+  groupClientsBySm,
   indexAssignments,
   indexRows,
   isTarjeta,
   resolveAssignee,
   rowFor,
+  SM_SORT_CYCLE,
 } from '../../../utils/temporada'
 import TemporadaCell from './TemporadaCell'
 import PersonSelect from './PersonSelect'
@@ -35,6 +37,14 @@ const SUBCOLUMNS = [
 const groupHead = (i) => (i % 2 === 0 ? 'bg-[#fff4cf]' : '')
 const groupBody = (i) => (i % 2 === 0 ? 'bg-[#fffbec] group-hover:bg-[#fff5d6]' : '')
 const columnsOf = (slot) => (isTarjeta(slot) ? [SUBCOLUMNS[1]] : SUBCOLUMNS)
+const countLabel = (n) => `${n} ${n === 1 ? 'cuenta' : 'cuentas'}`
+const SM_SORT_ICON = { off: '↕', asc: '↑', desc: '↓' }
+const SM_SORT_TITLE = {
+  off: 'Agrupar las cuentas por SM (A→Z)',
+  asc: 'Agrupado por SM A→Z · clic para Z→A',
+  desc: 'Agrupado por SM Z→A · clic para quitar el agrupado',
+}
+const SM_ARIA_SORT = { asc: 'ascending', desc: 'descending' }
 
 /**
  * Grilla de la temporada: una fila por cliente, una columna por slot. El personal (jefe y SM,
@@ -59,17 +69,36 @@ export default function TemporadaGrid({
   const index = indexRows(rows)
   const assignmentIndex = indexAssignments(assignments ?? [])
   const lineById = new Map(lines.map((l) => [l.id, l]))
+  const lineOf = (client) => lineById.get(effectiveLineId(client, generalLineId))
+  // Agrupado por SM: deja seguidas todas las cuentas de cada social. Mientras está activo
+  // reemplaza a las franjas por línea, para que un SM con cuentas en varias líneas quede junto.
+  const [smSort, setSmSort] = useState('off')
   const colSpan =
     1 + ASSIGNMENT_ROLES.length + slots.reduce((n, slot) => n + columnsOf(slot).length, 0)
 
-  const groups = groupByLine
-    ? lines
-        .map((line) => ({
-          line,
-          clients: clients.filter((c) => effectiveLineId(c, generalLineId) === line.id),
-        }))
-        .filter((g) => g.clients.length > 0)
-    : [{ line: null, clients }]
+  let groups
+  if (smSort !== 'off') {
+    groups = groupClientsBySm(clients, {
+      assignmentIndex,
+      lineOf,
+      usersById,
+      direction: smSort,
+    }).map((g) => ({
+      key: `sm-${g.key}`,
+      title: `${g.label} · ${countLabel(g.clients.length)}`,
+      clients: g.clients,
+    }))
+  } else if (groupByLine) {
+    groups = lines
+      .map((line) => ({
+        key: line.id,
+        title: line.name,
+        clients: clients.filter((c) => effectiveLineId(c, generalLineId) === line.id),
+      }))
+      .filter((g) => g.clients.length > 0)
+  } else {
+    groups = [{ key: 'all', title: null, clients }]
+  }
 
   if (clients.length === 0) {
     return (
@@ -91,8 +120,32 @@ export default function TemporadaGrid({
               Cliente
             </th>
             {ASSIGNMENT_ROLES.map((r) => (
-              <th key={r} rowSpan={2} className={`${TH} ${PERSON_COL} ${VLINE}`}>
-                {ASSIGNMENT_LABELS[r]}
+              <th
+                key={r}
+                rowSpan={2}
+                className={`${TH} ${PERSON_COL} ${VLINE}`}
+                aria-sort={r === 'sm' ? SM_ARIA_SORT[smSort] : undefined}
+              >
+                {r === 'sm' ? (
+                  <button
+                    type="button"
+                    onClick={() => setSmSort((prev) => SM_SORT_CYCLE[prev])}
+                    title={SM_SORT_TITLE[smSort]}
+                    className={`inline-flex items-center gap-1 font-mono font-bold uppercase tracking-[0.12em] transition-colors hover:text-[#111] ${
+                      smSort !== 'off' ? 'text-[#111]' : ''
+                    }`}
+                  >
+                    {ASSIGNMENT_LABELS[r]}
+                    <span
+                      aria-hidden="true"
+                      className={smSort !== 'off' ? 'text-[#FFB800]' : 'text-[#bbb]'}
+                    >
+                      {SM_SORT_ICON[smSort]}
+                    </span>
+                  </button>
+                ) : (
+                  ASSIGNMENT_LABELS[r]
+                )}
               </th>
             ))}
             {slots.map((slot, i) => {
@@ -125,20 +178,20 @@ export default function TemporadaGrid({
           </tr>
         </thead>
         <tbody>
-          {groups.map(({ line, clients: groupClients }) => (
-            <Fragment key={line?.id ?? 'all'}>
-              {line && (
+          {groups.map(({ key, title, clients: groupClients }) => (
+            <Fragment key={key}>
+              {title && (
                 <tr className="bg-[#f2f0e8]">
                   <td
                     colSpan={colSpan}
                     className="px-3 py-1.5 text-[13px] font-semibold text-[#444]"
                   >
-                    {line.name}
+                    {title}
                   </td>
                 </tr>
               )}
               {groupClients.map((client) => {
-                const clientLine = lineById.get(effectiveLineId(client, generalLineId))
+                const clientLine = lineOf(client)
                 return (
                   <tr
                     key={client.id}
@@ -157,6 +210,7 @@ export default function TemporadaGrid({
                           resolved={resolveAssignee(assignmentIndex, role, client, clientLine)}
                           users={users}
                           usersById={usersById}
+                          lines={lines}
                           canManage={canManage}
                           onChange={(value) => onAssign(client, role, value)}
                         />

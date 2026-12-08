@@ -21,11 +21,17 @@ const CLIENTS = [
   { id: 'c2', name: 'Suelta', line_id: null, social_manager_id: null },
 ]
 const USER_LIST = [
-  { user_id: 'u-jefe', first_name: 'Daniellys', last_name: 'X' },
-  { user_id: 'u-sm', first_name: 'Maria', last_name: 'Y' },
-  { user_id: 'u-sabrina', first_name: 'Sabrina', last_name: 'B' },
-  { user_id: 'u-ajeno', first_name: 'Pedro', last_name: 'P' },
-  { user_id: 'u-old', first_name: 'Katherine', last_name: 'Q', deleted_at: '2026-01-01' },
+  { user_id: 'u-jefe', first_name: 'Daniellys', last_name: 'X', department_id: 1 },
+  { user_id: 'u-sm', first_name: 'Maria', last_name: 'Y', department_id: 1 },
+  { user_id: 'u-sabrina', first_name: 'Sabrina', last_name: 'B', department_id: 1 },
+  { user_id: 'u-ajeno', first_name: 'Pedro', last_name: 'P', department_id: 3 },
+  {
+    user_id: 'u-old',
+    first_name: 'Katherine',
+    last_name: 'Q',
+    department_id: 1,
+    deleted_at: '2026-01-01',
+  },
 ]
 const USERS = new Map(USER_LIST.map((u) => [u.user_id, u]))
 const ROWS = [
@@ -101,12 +107,14 @@ describe('TemporadaGrid', () => {
     expect(onAssign).toHaveBeenCalledWith(CLIENTS[0], 'jefe', 'u-sabrina')
   })
 
-  it('solo ofrece a las personas del desplegable de la hoja', () => {
+  it('ofrece a los empleados de Redes de MAPPI, no una lista fija de nombres', () => {
     renderGrid({ clients: [CLIENTS[0]] })
-    fireEvent.click(within(group('Jefe de Flexmed')).getAllByRole('button')[0])
+    fireEvent.click(within(group('SM de Flexmed')).getAllByRole('button')[0])
     expect(screen.getByRole('button', { name: /Sabrina B/ })).toBeInTheDocument()
-    // Pedro no está en la lista de la hoja; Maria tampoco (la lista dice «Maria Fernanda»).
+    expect(screen.getByRole('button', { name: /Daniellys X/ })).toBeInTheDocument()
+    // Pedro es de otro departamento; Katherine está archivada.
     expect(screen.queryByRole('button', { name: /Pedro P/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Katherine Q/ })).not.toBeInTheDocument()
   })
 
   it('«Ninguno» deja la casilla sin asignar a propósito', () => {
@@ -174,6 +182,19 @@ describe('TemporadaGrid', () => {
     expect(onCellChange).toHaveBeenCalledWith(CLIENTS[0], SLOTS[0], 'audiovisual_status', 'na')
   })
 
+  it('se puede volver a dejar en blanco: «Sin estado» y «Sin formato» guardan null', () => {
+    const { onCellChange } = renderGrid({ clients: [CLIENTS[0]] })
+    // El menú es un portal de posición fija: se busca la opción dentro de él.
+    const openMenu = () => document.body.querySelector('div[style*="position: fixed"]')
+    fireEvent.click(screen.getByRole('button', { name: /Aprobado/ }))
+    fireEvent.click(within(openMenu()).getByRole('button', { name: 'Sin estado' }))
+    expect(onCellChange).toHaveBeenCalledWith(CLIENTS[0], SLOTS[0], 'audiovisual_status', null)
+
+    fireEvent.click(screen.getByRole('button', { name: /Diseño - Video/ }))
+    fireEvent.click(within(openMenu()).getByRole('button', { name: 'Sin formato' }))
+    expect(onCellChange).toHaveBeenCalledWith(CLIENTS[0], SLOTS[0], 'formato', null)
+  })
+
   it('cada columna ofrece su propia lista: Audiovisual y Diseño no son iguales', () => {
     renderGrid({ clients: [CLIENTS[0]] })
     const menuOf = (pill) => {
@@ -187,6 +208,7 @@ describe('TemporadaGrid', () => {
     }
     // El portal es de posición fija: se distingue de las píldoras de la tabla.
     expect(menuOf(screen.getByRole('button', { name: /Aprobado/ }))).toEqual([
+      'Sin estado',
       'N/A',
       'Pendiente por grabar',
       'Agendado',
@@ -197,6 +219,7 @@ describe('TemporadaGrid', () => {
       'En diseño',
     ])
     expect(menuOf(screen.getByRole('button', { name: /Enviado al cliente/ }))).toEqual([
+      'Sin estado',
       'N/A',
       'Pendiente por redes',
       'Enviado a diseño',
@@ -275,5 +298,82 @@ describe('TemporadaGrid', () => {
     expect(row.className).toContain('group')
     // La celda de Cliente tiene fondo propio (sticky): debe seguir al hover de la fila.
     expect(within(row).getAllByRole('cell')[0].className).toContain('group-hover:bg-[#faf9f5]')
+  })
+})
+
+describe('TemporadaGrid · agrupar por SM', () => {
+  const CLIENTS_SM = [
+    { id: 'a', name: 'Zeta', line_id: 'l1', social_manager_id: 'u-sm' },
+    { id: 'b', name: 'Beta', line_id: 'l1', social_manager_id: 'u-sabrina' },
+    { id: 'c', name: 'Alfa', line_id: null, social_manager_id: 'u-sm' },
+  ]
+  const rowNames = () =>
+    screen
+      .getAllByRole('row')
+      .map((r) => r.querySelector('td')?.textContent)
+      .filter(Boolean)
+
+  it('el encabezado SM agrupa por social (A→Z, Z→A y apagado)', () => {
+    renderGrid({ clients: CLIENTS_SM, groupByLine: true })
+    const header = screen.getByRole('button', { name: 'SM' })
+    expect(rowNames()).toEqual(['Línea Uno', 'Zeta', 'Beta', 'Independientes', 'Alfa'])
+
+    fireEvent.click(header)
+    expect(rowNames()).toEqual([
+      'Maria Y · 2 cuentas',
+      'Alfa',
+      'Zeta',
+      'Sabrina B · 1 cuenta',
+      'Beta',
+    ])
+    expect(header.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+
+    fireEvent.click(header)
+    expect(rowNames()).toEqual([
+      'Sabrina B · 1 cuenta',
+      'Beta',
+      'Maria Y · 2 cuentas',
+      'Alfa',
+      'Zeta',
+    ])
+    expect(header.closest('th')).toHaveAttribute('aria-sort', 'descending')
+
+    fireEvent.click(header)
+    expect(rowNames()).toEqual(['Línea Uno', 'Zeta', 'Beta', 'Independientes', 'Alfa'])
+    expect(header.closest('th')).not.toHaveAttribute('aria-sort')
+  })
+
+  it('al cambiar el SM a mano la cuenta pasa al grupo de la persona nueva', () => {
+    const props = {
+      lines: LINES,
+      clients: CLIENTS_SM,
+      rows: [],
+      slots: SLOTS,
+      users: USER_LIST,
+      usersById: USERS,
+      generalLineId: 'gen',
+      groupByLine: false,
+      canManage: true,
+      onCellChange: vi.fn(),
+      onAssign: vi.fn(),
+    }
+    const { rerender } = render(<TemporadaGrid {...props} assignments={[]} />)
+    fireEvent.click(screen.getByRole('button', { name: 'SM' }))
+    expect(rowNames()).toEqual([
+      'Maria Y · 2 cuentas',
+      'Alfa',
+      'Zeta',
+      'Sabrina B · 1 cuenta',
+      'Beta',
+    ])
+
+    // Llega (por realtime o por el propio cambio) la asignación manual de Beta a Maria.
+    rerender(
+      <TemporadaGrid
+        {...props}
+        assignments={[{ id: 'x', client_id: 'b', role: 'sm', user_id: 'u-sm' }]}
+      />,
+    )
+    expect(rowNames()).toEqual(['Maria Y · 3 cuentas', 'Alfa', 'Beta', 'Zeta'])
   })
 })

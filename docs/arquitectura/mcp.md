@@ -32,7 +32,7 @@ Servidor MCP **remoto** (HTTP, usable desde PC/Mac e iPhone) para que el chat de
 - Solo `writer` (6 más, consolidadas por entidad+verbo como MAPPI §2.14):
   - `create_task` (sobre `tasks`).
   - `update_task` (estado `Pendiente`/`En proceso`/`Paralizado`/`Terminado`; `Terminado` fija `closed_date` = hoy en Caracas, `Paralizado` exige `blocked_reason`) y `add_task_comment` (inserta en `task_comments`, `author_id` = token). Ambas solo sobre tareas donde quien escribe es responsable (`assignee_id`/`assignee_ids`) o creador (`created_by`); lógica en `_lib/mcpWriteTaskUpdates.js`. Las usa `/tareas-mappi`.
-  - `create_meeting`/`update_meeting`/`delete_meeting` sobre `meetings`; `update_meeting` cubre editar, reagendar, realizada/cancelar/desmarcar vía `status`.
+  - `create_meeting`/`update_meeting`/`delete_meeting` sobre `meetings`; `update_meeting` cubre editar, reagendar, realizada/cancelar/desmarcar vía `status`; aceptan `gcal_emails` (validados con `src/utils/emails.js`).
   - `create_cnp`/`update_cnp`/`delete_cnp` sobre `cnp_requests`; `update_cnp` cubre editar y cambiar estado; `delete_cnp` = soft delete (`deleted_at`).
 - `tools/call` re-valida `role` en servidor para las 9 tools de escritura aunque no se hayan anunciado.
 - Un solo grupo de escritores para tasks/meetings/cnp.

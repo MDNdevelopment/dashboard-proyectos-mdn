@@ -35,7 +35,7 @@
 - `notify_meeting_attendees()` sobre `meetings.attendee_ids`: no excluye a nadie (el creador puede ser participante).
 
 ### Correo
-- Database Webhook de Supabase en INSERT sobre `notifications` con `email = true` → `notify-dispatch`. Aplica a `task_assigned`, `project_added`, `meeting_invite`, `meeting_reminder_day`, `meeting_reminder_hour`.
+- Database Webhook de Supabase en INSERT sobre `notifications` con `email = true` → `notify-dispatch`. Aplica a `task_assigned`, `project_added`, `meeting_reminder_day`, `meeting_reminder_hour`. `meeting_invite` es solo in-app (`email=false`): el correo de la reunión es la invitación de Google Calendar que envía n8n (`reuniones.md`).
 
 ### Jobs `pg_cron` (todas SECURITY DEFINER, idempotentes vía `dedupe_key` + `ON CONFLICT DO NOTHING`)
 - **Fechas** — diario 08:00 Caracas (12:00 UTC), `enqueue_date_notifications()`.

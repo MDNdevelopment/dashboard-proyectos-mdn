@@ -62,7 +62,7 @@ export const NO_STATUS = ''
 export const DONE_STATUSES = ['aprobado']
 
 // Clases Tailwind LITERALES (StatusPill no admite clases armadas en runtime).
-/** `meta` de `StatusPill` para los estados (incluida la celda en blanco, que se muestra pero no se elige). */
+/** `meta` de `StatusPill` para los estados (incluida la celda en blanco, que también se puede elegir para vaciarla). */
 export const STATUS_META = {
   [NO_STATUS]: {
     label: 'Sin estado',
@@ -280,57 +280,31 @@ export const ASSIGNMENT_LABELS = { jefe: 'Jefe', sm: 'SM' }
 /** Sentinela: «volver a la persona de MAPPI» (quita la asignación manual). */
 export const USE_MAPPI = '__mappi__'
 
-/** Personas que ofrecen los desplegables JEFE y SM de la hoja (por nombre de pila). */
-export const SHEET_ASSIGNEES = {
-  jefe: [
-    'Mayber',
-    'Sabrina',
-    'Georgina',
-    'Katherine',
-    'Paola',
-    'Stephanie',
-    'Jesus',
-    'Daniellys',
-    'Bianca',
-  ],
-  sm: [
-    'Celeste',
-    'Valeria',
-    'Daniellys',
-    'Bianca',
-    'Nairim',
-    'Mayber',
-    'Sabrina',
-    'Georgina',
-    'Katherine',
-    'Paola',
-    'Stephanie',
-    'Jesus',
-    'Maria Jose',
-    'Madeleine',
-    'Maria Fernanda',
-    'Luisa Fernanda',
-    'Damilis',
-    'Carlos',
-  ],
-}
+/** Departamento Redes (Social) en MAPPI: el mismo criterio que usa la ficha del cliente. */
+export const REDES_DEPARTMENT_ID = 1
 
-const normalizeName = (name) =>
-  (name ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase()
+/** Puesto «Community Manager» (`positions.position_id`): no lleva cuentas como social. */
+export const COMMUNITY_MANAGER_POSITION_ID = 7
 
 /**
- * Empleados que se pueden elegir en una casilla: los activos cuyo nombre de pila está en el
- * desplegable de la hoja, más la persona ya asignada (aunque esté fuera de la lista o
- * archivada) para no perderla.
+ * Empleados que se pueden elegir en una casilla, sacados de MAPPI:
+ *   · SM   — los activos del departamento Redes, salvo los Community Manager.
+ *   · Jefe — lo mismo, más los jefes de línea (`lead_user_id`), por si alguno pertenece a
+ *            otro departamento.
+ * Siempre se incluye a la persona ya asignada (aunque esté archivada o fuera del criterio)
+ * para no perderla.
  */
-export function allowedAssignees(role, users, keepUserId = null) {
-  const names = new Set((SHEET_ASSIGNEES[role] ?? []).map(normalizeName))
+export function allowedAssignees(role, users, keepUserId = null, lines = []) {
+  if (role !== 'jefe' && role !== 'sm') {
+    return users.filter((u) => u.user_id === keepUserId)
+  }
+  const leadIds =
+    role === 'jefe' ? new Set(lines.map((l) => l?.lead_user_id).filter(Boolean)) : new Set()
+  const isSocial = (u) =>
+    Number(u.department_id) === REDES_DEPARTMENT_ID &&
+    Number(u.position_id) !== COMMUNITY_MANAGER_POSITION_ID
   return users.filter(
-    (u) => u.user_id === keepUserId || (!u.deleted_at && names.has(normalizeName(u.first_name))),
+    (u) => u.user_id === keepUserId || (!u.deleted_at && (isSocial(u) || leadIds.has(u.user_id))),
   )
 }
 
@@ -361,4 +335,48 @@ export function resolveAssignee(index, role, client, line) {
   const manual = index.get(`${client.id}|${role}`)
   if (manual) return { userId: manual.user_id ?? null, overridden: true, mappiUserId }
   return { userId: mappiUserId, overridden: false, mappiUserId }
+}
+
+/** Orden del agrupado por SM: apagado → A→Z → Z→A → apagado. */
+export const SM_SORT_CYCLE = { off: 'asc', asc: 'desc', desc: 'off' }
+
+/** Nombre completo para mostrar y ordenar a una persona. */
+export function personName(user) {
+  if (!user) return ''
+  return [user.first_name, user.last_name].filter(Boolean).join(' ').trim()
+}
+
+/**
+ * Agrupa las cuentas por el SM que muestra la casilla (la asignación manual de la temporada
+ * si existe; si no, el de MAPPI), para ver seguidas todas las cuentas de cada social.
+ * Los grupos van por nombre del SM (`direction` 'asc' o 'desc') y las cuentas de cada grupo por
+ * nombre; las cuentas sin SM van siempre al final, en un grupo «Sin SM».
+ * @param {Array} clients
+ * @param {{ assignmentIndex: Map, lineOf: (client) => object|undefined, usersById: Map,
+ *           direction?: 'asc'|'desc' }} opts
+ * @returns {Array<{ key: string, label: string, clients: Array }>}
+ */
+export function groupClientsBySm(
+  clients,
+  { assignmentIndex, lineOf, usersById, direction = 'asc' },
+) {
+  const groups = new Map()
+  for (const client of clients) {
+    const { userId } = resolveAssignee(assignmentIndex, 'sm', client, lineOf(client))
+    const key = userId ?? ''
+    if (!groups.has(key)) {
+      const label = userId ? personName(usersById.get(userId)) || 'SM desconocido' : 'Sin SM'
+      groups.set(key, { key: key || 'sin-sm', label, clients: [] })
+    }
+    groups.get(key).clients.push(client)
+  }
+  const byName = (a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' })
+  const sign = direction === 'desc' ? -1 : 1
+  const result = [...groups.entries()]
+    .filter(([key]) => key !== '')
+    .map(([, g]) => g)
+    .sort((a, b) => sign * byName(a.label, b.label))
+  if (groups.has('')) result.push(groups.get(''))
+  for (const g of result) g.clients.sort((a, b) => byName(a.name, b.name))
+  return result
 }

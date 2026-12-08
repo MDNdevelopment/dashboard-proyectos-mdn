@@ -256,32 +256,55 @@ describe('personal asignado', () => {
   })
 })
 
-describe('allowedAssignees: solo las personas del desplegable de la hoja', () => {
+describe('allowedAssignees: empleados de MAPPI, no una lista fija', () => {
   const users = [
-    { user_id: '1', first_name: 'Sabrina', last_name: 'B' },
-    { user_id: '2', first_name: 'Jesús ', last_name: 'G' },
-    { user_id: '3', first_name: 'Maria Fernanda', last_name: 'G' },
-    { user_id: '4', first_name: 'Pedro', last_name: 'P' },
-    { user_id: '5', first_name: 'Katherine', last_name: 'M', deleted_at: '2026-01-01' },
-    { user_id: '6', first_name: 'Maria', last_name: 'Altuve' },
+    { user_id: '1', first_name: 'Ana Lucia', department_id: 1 },
+    { user_id: '2', first_name: 'Yohelimar', department_id: 1 },
+    { user_id: '3', first_name: 'Diseñador', department_id: 3 },
+    { user_id: '4', first_name: 'Directora', department_id: 6 },
+    { user_id: '5', first_name: 'Archivada', department_id: 1, deleted_at: '2026-01-01' },
+    { user_id: '6', first_name: 'Community', department_id: 1, position_id: 7 },
+  ]
+  const lines = [
+    { id: 'l1', lead_user_id: '4' },
+    { id: 'l2', lead_user_id: null },
   ]
   const ids = (list) => list.map((u) => u.user_id)
 
-  it('empareja por nombre de pila sin tildes ni espacios, y excluye archivados', () => {
-    expect(ids(allowedAssignees('jefe', users))).toEqual(['1', '2'])
+  it('SM ofrece a todos los activos del departamento Redes, sin importar el nombre', () => {
+    expect(ids(allowedAssignees('sm', users, null, lines))).toEqual(['1', '2'])
   })
 
-  it('cada casilla tiene su propia lista (SM incluye a Maria Fernanda)', () => {
-    expect(ids(allowedAssignees('sm', users))).toEqual(['1', '2', '3'])
+  it('Jefe ofrece Redes más los jefes de línea de otros departamentos', () => {
+    expect(ids(allowedAssignees('jefe', users, null, lines))).toEqual(['1', '2', '4'])
   })
 
-  it('no empareja nombres parciales', () => {
-    expect(ids(allowedAssignees('sm', users))).not.toContain('6')
+  it('un jefe de línea no aparece en SM si no es de Redes', () => {
+    expect(ids(allowedAssignees('sm', users, null, lines))).not.toContain('4')
   })
 
-  it('conserva a la persona ya asignada aunque esté fuera de la lista o archivada', () => {
-    expect(ids(allowedAssignees('jefe', users, '4'))).toContain('4')
+  it('no ofrece a los Community Manager, ni en SM ni en Jefe', () => {
+    expect(ids(allowedAssignees('sm', users, null, lines))).not.toContain('6')
+    expect(ids(allowedAssignees('jefe', users, null, lines))).not.toContain('6')
+  })
+
+  it('un Community Manager ya asignado se conserva', () => {
+    expect(ids(allowedAssignees('sm', users, '6'))).toContain('6')
+  })
+
+  it('excluye archivados y otros departamentos', () => {
+    const sm = ids(allowedAssignees('sm', users))
+    expect(sm).not.toContain('3')
+    expect(sm).not.toContain('5')
+  })
+
+  it('conserva a la persona ya asignada aunque esté fuera del criterio o archivada', () => {
+    expect(ids(allowedAssignees('sm', users, '3'))).toContain('3')
     expect(ids(allowedAssignees('jefe', users, '5'))).toContain('5')
+  })
+
+  it('acepta department_id como texto', () => {
+    expect(ids(allowedAssignees('sm', [{ user_id: '9', department_id: '1' }]))).toEqual(['9'])
   })
 
   it('un rol desconocido no ofrece a nadie', () => {

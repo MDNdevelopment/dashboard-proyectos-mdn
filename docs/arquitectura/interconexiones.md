@@ -6,6 +6,7 @@ Formato: Origen → Destino: qué dato, dónde se calcula (archivo).
 ### Datos relacionales
 - Tareas → Empresa/Métricas: `tasks.client_id → metric_clients.id`, `tasks.team_id → metric_lines.id` (§2.4).
 - Ads → Empresa/Métricas: `campaigns.client_id → metric_clients.id` (Tácticas) y `paid_campaigns.client_id → metric_clients.id` (Ads); tab Ads compara contra `metric_clients.campaign_budget` (tracking mensual + aviso de sobrepaso).
+- Empresa → Reuniones → n8n: `metric_clients.contacts[].email` y `users.email` alimentan las invitaciones de Google Calendar (trigger sobre `meetings`, §2.11).
 - Reuniones → Empresa/Métricas: `meetings.client_id → metric_clients.id`, `meetings.line_id → metric_lines.id` (snapshot del `line_id` del cliente al crear/editar, §2.11); `AttendeePicker` arma `meetings.attendee_ids` según `users.access_level`.
 - Clientes → Empleados (equipo asignado): `metric_clients.social_manager_id`/`designer_id` → `users.user_id` (dept Redes=1, Diseño=3); `audiovisual_ids`/`apoyo_ids` arrays de `user_id`. `ClientModal.jsx` filtra candidatos con `assignableUsers(employees, selectedLine, allLines)` (`src/utils/lineFilters.js`: miembros de la línea + pool "Independientes", §2.4) y luego por `department_id`. `ClientsView` pasa `employees` (`loadCompanyEmployees`) y `lines` = todas las líneas reales (`loadLines` sin filtrar visibilidad; = `allLines`).
 

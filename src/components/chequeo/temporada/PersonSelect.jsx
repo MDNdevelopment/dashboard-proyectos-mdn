@@ -4,8 +4,8 @@ import { ASSIGNMENT_LABELS, USE_MAPPI, allowedAssignees } from '../../../utils/t
 
 /**
  * Casilla de personal de la temporada: foto + nombre de la persona. Sin permiso de gestión
- * es solo lectura; con permiso abre un selector compacto (foto + nombre de pila, con buscador) limitado a las
- * que ofrece el desplegable de la hoja para esa casilla. Cuando la
+ * es solo lectura; con permiso abre un selector compacto (foto + nombre de pila, con buscador) limitado a los
+ * empleados de MAPPI que aplican a esa casilla (ver `allowedAssignees`). Cuando la
  * persona se cambió a mano aparece un ↺ para volver a la original (la de MAPPI), y la
  * casilla se resalta para distinguirla.
  */
@@ -15,6 +15,7 @@ export default function PersonSelect({
   resolved,
   users,
   usersById,
+  lines = [],
   canManage,
   onChange,
 }) {
@@ -37,7 +38,7 @@ export default function PersonSelect({
         className={`flex-1 min-w-0 rounded-lg ${resolved.overridden ? 'ring-1 ring-[#FFB800]' : ''}`}
       >
         <PersonPicker
-          users={allowedAssignees(role, users, resolved.userId)}
+          users={allowedAssignees(role, users, resolved.userId, lines)}
           selectedId={resolved.userId}
           onChange={(id) => onChange(id ?? '')}
           placeholder="Sin asignar"
