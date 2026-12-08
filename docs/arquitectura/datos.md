@@ -179,46 +179,19 @@ Catálogo del estado actual. Leyenda FK: `──→` FK declarada · `··→` r
 - **LEGACY — inertes.** Reemplazadas por `metric_lines`.
 
 #### Finanzas (§2.15)
-Común: RLS SELECT `user_can('finanzas')`; todas bloqueadas por trigger `fin_block_closed_month()` si el mes está cerrado.
+RLS de las tres tablas del libro: SELECT `user_can('finanzas')`, escritura `user_can('finanzas.libro.manage')`, ambas limitadas al `company_id` del usuario. En realtime.
 
-### `fin_months`
-- Unidad de cierre: `company_id text, year, month, closed, closed_at, closed_by→users, summary_only` + columnas `pct_*`; unique `(company_id, year, month)`.
-- RLS escritura (INSERT/UPDATE): `user_can('finanzas.cerrar_mes')`.
+### `fin_libro_tablas`
+- Un bloque de la hoja por mes: `company_id text, year, month, vista, rol, titulo, orden`; único `(company_id,year,month,rol)` salvo `rol='libre'`.
 
-### `fin_invoices`
-- `month_id→fin_months` (cascade), `client_id→metric_clients` (set null; nulo = cliente externo), `client_name` snapshot, `concept, amount, currency, recurring`.
-- Escritura: `user_can('finanzas.facturacion.manage')`. Reconciliada por `syncMonthInvoices()`.
+### `fin_libro_filas`
+- `tabla_id→fin_libro_tablas` (cascade), `company_id, orden, fecha, descripcion, monto_bs, tasa, monto_usd` (guardado ya calculado), `formula, cartera_ids uuid[]` (filas de cartera que cubre un cobro; sin FK), `client_id→metric_clients` (set null), `nota, updated_by, updated_at`.
 
-### `fin_payments`
-- Abonos: `invoice_id→fin_invoices` (cascade), `paid_on, amount, method, note`. Estado de factura derivado de pagos (no es columna).
-- INSERT/DELETE: `user_can('finanzas.cobros.manage')`.
+### `fin_libro_meses`
+- % de reparto y cierre del mes: PK `(company_id,year,month)`, `pct_gastos, pct_socios, pct_ganancia, closed, closed_at, closed_by`. Además de la escritura general, policies de insert/update con `finanzas.libro.cerrar_mes`; el trigger `fin_libro_meses_guard` separa qué puede cambiar cada capability. Con `closed`, triggers bloquean toda escritura del mes en `fin_libro_tablas` y `fin_libro_filas`.
 
-### `fin_distributions`
-- Reparto del cobro y pagos contra partidas: `month_id→fin_months` (cascade), `partida` (`gastos`|`socios`|`ganancia`; además `'cambio'` generada por `fin_fx_sync()`), `kind` (`in`=asignación desde cobro o ajuste | `out`=pago/egreso), `moved_on, concept, beneficiary, amount, invoice_id→fin_invoices` (set null).
-- Escritura: `user_can('finanzas.distribucion.manage')`.
-
-### `fin_month_totals`
-- Una fila por mes (`month_id→fin_months`, cascade, PK): totales de un **Mes resumen** o snapshot de divisas de un mes normal al cerrar. `total_facturado, total_cobrado, total_gastos, total_socios, total_ganancia` (`check >= 0`), `note, created_by→users`, `total_divisa_fisica, saldo_bs, saldo_bs_usd_ref, resultado_cambio` (sin check).
-- Escritura: `user_can('finanzas.cerrar_mes')`.
-
-### `fin_invoice_exclusions`
-- Marcas cuya facturación se borró a propósito para que `syncMonthInvoices()` no la recree; aplica de ese mes en adelante. `company_id, client_id→metric_clients` (cascade), `year, month`; unique por los cuatro.
-- INSERT/DELETE: `user_can('finanzas.facturacion.manage')`.
-
-### `fin_rates`
-- Tasa BCV por fecha (carga manual): PK `(company_id, rate_date)`, `rate_bcv, created_by→users`. Helper `fin_rate_bcv(company, date)` (`stable`): la más reciente con `rate_date <= date`.
-- INSERT/UPDATE: `user_can('finanzas.distribucion.manage')` (sin capability propia).
-
-### `fin_fx_operations`
-- Compra/venta de divisas: `company_id, month_id→fin_months` (cascade), `op_type` (`compra`|`venta`), `moved_on, amount_bs, amount_usd, rate_real` (generated `amount_bs/amount_usd`), `rate_bcv, counterparty, purpose, note, created_by→users`.
-- **Inmutable**: sin UPDATE; corregir = borrar y re-registrar (el `on delete cascade` limpia derivadas sin resync).
-- Trigger `fin_fx_sync()` (`AFTER INSERT`, `SECURITY DEFINER`) crea la fila del ledger y, si hay brecha, una `fin_distributions` con `partida='cambio'`.
-- INSERT/DELETE: `user_can('finanzas.distribucion.manage')`.
-
-### `fin_bs_ledger`
-- Libro único ACUMULADO de la Caja Bs (no se cierra por mes): `company_id, month_id→fin_months` (cascade), `moved_on, kind` (`in`|`out`), `source` (`cobro`|`venta_divisa`|`compra_divisa`|`pago_directo`|`ajuste`), `amount_bs, rate, amount_usd_ref`, `payment_id`/`fx_operation_id`/`distribution_id` (cascade; exactamente uno según `source`, ninguno si `ajuste`), `concept, created_by→users`.
-- Generada por triggers `SECURITY DEFINER` sobre `fin_payments`/`fin_fx_operations`/`fin_distributions` (no pasan por RLS).
-- INSERT/DELETE manual solo el ajuste (`source='ajuste'`, sin FK de origen, mes abierto) con `user_can('finanzas.distribucion.manage')`.
+### Histórico sin uso en la app
+- `fin_months`, `fin_invoices`, `fin_payments`, `fin_distributions`, `fin_month_totals`, `fin_invoice_exclusions`, `fin_rates`, `fin_fx_operations`, `fin_bs_ledger`: circuito anterior (facturas, cobros, partidas). Conservan datos, RLS (`finanzas.*.manage`/`cerrar_mes`) y triggers. No borrar sin confirmación.
 
 ### 3.2 Tablas externas (base compartida, sin `CREATE TABLE` en el repo)
 

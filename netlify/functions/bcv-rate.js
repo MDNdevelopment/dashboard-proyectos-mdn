@@ -43,10 +43,8 @@ export function extractDolarApiRate(payload) {
 
 /**
  * Tasa BCV actual desde una API pública, con fallback automático entre 2 fuentes
- * gratuitas (ver ARQUITECTURA.md §2.15 "Caja Bs y divisas" — reemplaza la carga
- * manual de `TasaBcvModal.jsx`, que se eliminó). `resolveRateBcv()`
- * (`src/components/finanzas/finanzasApi.js`) es el único consumidor: si esta
- * función falla, cae sola al histórico de `fin_rates` — nunca bloquea un flujo.
+ * gratuitas. Hoy no tiene consumidor en la app: el libro de Finanzas usa la tasa
+ * que escribe Administración (paralela), no la oficial.
  */
 export const handler = async (event) => {
   const { error: authError } = await requireCapability(event, 'finanzas')

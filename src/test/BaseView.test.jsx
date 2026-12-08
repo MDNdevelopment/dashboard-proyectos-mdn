@@ -3,6 +3,7 @@
  */
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { format } from 'date-fns'
 import { vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { createSupabaseMock, makeQuery } from './helpers/supabaseMock'
@@ -301,7 +302,9 @@ describe('BaseView — filtro por mes (monthIdx)', () => {
 describe('BaseView — checkbox "Ocultar completadas"', () => {
   // done-1 se cierra en el mes actual real (BaseView filtra también por monthIdx, que por
   // defecto es el mes de hoy) para que este suite sea independiente de ese otro filtro.
-  const TODAY_MONTH_TASK_DATE = new Date().toISOString().slice(0, 10)
+  // Fecha LOCAL: con toISOString() (UTC) caía en el mes siguiente el último día del mes
+  // a partir de las 20:00 en Venezuela y la tarea quedaba fuera del mes mostrado.
+  const TODAY_MONTH_TASK_DATE = format(new Date(), 'yyyy-MM-dd')
   const COMPLETED_TASKS = [
     makeTask({ id: 'open-1', description: 'Tarea abierta', status: 'En proceso' }),
     makeTask({

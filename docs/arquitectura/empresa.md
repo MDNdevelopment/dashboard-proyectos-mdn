@@ -155,5 +155,5 @@ Administración organizacional: departamentos, cargos, empleados, vacaciones, pe
 - §2.4ter Pautas/Audiovisual: consume `external_resources`; calendario calcado de `AvCalendar.jsx`.
 - §2.14 MAPPI: `/empresa/mappi`.
 - Equipos: `company_equipment.line_id → metric_lines`, `responsible_user_id → users`; alimenta la ficha del empleado y el aviso de baja.
-- §2.15 Finanzas: Suscripciones comparte sus reglas de acceso y las keys de `CATEGORIAS_GASTO`, pero no alimenta `fin_*`.
+- §2.15 Finanzas: Suscripciones comparte sus reglas de acceso, pero no alimenta el libro de Finanzas.
 - §5: convención de soft delete.
