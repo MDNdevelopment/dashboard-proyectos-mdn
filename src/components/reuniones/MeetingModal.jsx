@@ -16,6 +16,7 @@ import { createMeeting, updateMeeting } from './meetingsApi'
 export default function MeetingModal({
   meeting,
   defaultDate,
+  defaultClientIds = [],
   clients,
   employees,
   onClose,
@@ -26,13 +27,16 @@ export default function MeetingModal({
 
   const [title, setTitle] = useState(meeting?.title ?? '')
   // Tolera reuniones viejas (solo client_id escalar, sin client_ids) para que al editarlas
-  // el picker las muestre preseleccionadas.
+  // el picker las muestre preseleccionadas. Al crear, `defaultClientIds` permite llegar con
+  // marcas ya elegidas (p. ej. desde el modal "Crítico").
   const [clientIds, setClientIds] = useState(
     meeting?.client_ids?.length
       ? meeting.client_ids
       : meeting?.client_id
         ? [meeting.client_id]
-        : [],
+        : isEdit
+          ? []
+          : defaultClientIds,
   )
   const [startsAt, setStartsAt] = useState(() =>
     toLocalInputValue(meeting?.starts_at ?? defaultDate),

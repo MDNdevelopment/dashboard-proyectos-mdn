@@ -12,6 +12,7 @@ export const CHANGELOG = [
     version: '1.2.0',
     title: 'Mejoras en Campañas y Empresa',
     changes: [
+      'Reuniones: nuevo botón «Crítico» con las marcas que llevan más de 20 días sin una reunión realizada (o que nunca han tenido una). Abre una ventana con sus logos y los días sin reunión de cada una; un punto azul indica las que ya tienen una reunión agendada. Al tocar una marca se abre «Nueva reunión» con esa marca ya elegida. La lista se actualiza sola: al marcar una reunión como realizada, la marca sale de la lista. Solo lo ven quienes pueden agendar reuniones.',
       'En el «Chequeo de temporada» ahora puedes agrupar las cuentas por SM: al hacer clic en el encabezado «SM» quedan seguidas todas las cuentas de cada social, con su nombre y cuántas cuentas lleva (un clic ordena de la A a la Z, otro de la Z a la A y el tercero vuelve a la vista normal). Se usa la social que aparece en la casilla, aunque la hayan cambiado a mano para la temporada.',
       'Reuniones: ahora puedes invitar por correo a las personas del cliente (o escribir correos a mano) y reciben la invitación de Google Calendar; antes de enviarla se pide confirmación. En la ficha del cliente, cada persona de la empresa ahora tiene un campo de correo.',
       'En el «Chequeo de temporada», las casillas Jefe y SM ya no ofrecen a los Community Manager: solo aparecen las social del equipo de Redes (y los jefes de línea en Jefe).',
