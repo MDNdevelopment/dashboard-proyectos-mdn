@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { computeReunionesMeta, countMarcasSinReunion } from '../utils/reunionesMeta'
+import {
+  computeReunionesMeta,
+  countMarcasSinReunion,
+  staleMeetingClients,
+} from '../utils/reunionesMeta'
 
 const CLIENTS = [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }]
 
@@ -56,5 +60,71 @@ describe('countMarcasSinReunion', () => {
 
   it('defaults: sin argumentos da 0', () => {
     expect(countMarcasSinReunion()).toBe(0)
+  })
+})
+
+describe('staleMeetingClients', () => {
+  const NOW = new Date('2026-12-08T12:00:00Z')
+  const daysAgo = (n) => new Date(NOW.getTime() - n * 24 * 60 * 60 * 1000).toISOString()
+  const daysAhead = (n) => new Date(NOW.getTime() + n * 24 * 60 * 60 * 1000).toISOString()
+  const clients = [
+    { id: 'a', name: 'Alfa' },
+    { id: 'b', name: 'Beta' },
+    { id: 'c', name: 'Gamma' },
+    { id: 'd', name: 'Delta' },
+  ]
+
+  it('incluye las que pasaron el umbral y las que nunca se reunieron; excluye las recientes', () => {
+    const meetings = [
+      { client_ids: ['a'], status: 'realizada', starts_at: daysAgo(25) },
+      { client_ids: ['b'], status: 'realizada', starts_at: daysAgo(5) },
+      { client_ids: ['c'], status: 'realizada', starts_at: daysAgo(20) },
+    ]
+    const rows = staleMeetingClients(clients, meetings, NOW)
+    expect(rows.map((r) => r.client.id)).toEqual(['d', 'a'])
+    expect(rows[0].days).toBeNull()
+    expect(rows[1].days).toBe(25)
+  })
+
+  it('solo cuenta reuniones realizadas: una programada pasada o cancelada no reinicia', () => {
+    const meetings = [
+      { client_ids: ['a'], status: 'realizada', starts_at: daysAgo(40) },
+      { client_ids: ['a'], status: 'programada', starts_at: daysAgo(3) },
+      { client_ids: ['a'], status: 'cancelada', starts_at: daysAgo(2) },
+    ]
+    const rows = staleMeetingClients([clients[0]], meetings, NOW)
+    expect(rows).toHaveLength(1)
+    expect(rows[0].days).toBe(40)
+  })
+
+  it('toma la reunión realizada más reciente y cuenta todas las marcas de la reunión', () => {
+    const meetings = [
+      { client_ids: ['a', 'b'], status: 'realizada', starts_at: daysAgo(30) },
+      { client_ids: ['a'], status: 'realizada', starts_at: daysAgo(2) },
+    ]
+    const ids = staleMeetingClients(clients.slice(0, 2), meetings, NOW).map((r) => r.client.id)
+    expect(ids).toEqual(['b'])
+  })
+
+  it('tolera reuniones viejas con solo client_id escalar', () => {
+    const meetings = [{ client_id: 'a', status: 'realizada', starts_at: daysAgo(3) }]
+    expect(staleMeetingClients([clients[0]], meetings, NOW)).toEqual([])
+  })
+
+  it('marca hasUpcoming si hay una programada a futuro, sin sacarla de la lista', () => {
+    const meetings = [{ client_ids: ['a'], status: 'programada', starts_at: daysAhead(2) }]
+    const [row] = staleMeetingClients([clients[0]], meetings, NOW)
+    expect(row.hasUpcoming).toBe(true)
+    expect(row.days).toBeNull()
+  })
+
+  it('ordena: nunca primero, luego más días, y empates por nombre', () => {
+    const meetings = [
+      { client_ids: ['a'], status: 'realizada', starts_at: daysAgo(30) },
+      { client_ids: ['b'], status: 'realizada', starts_at: daysAgo(50) },
+      { client_ids: ['c'], status: 'realizada', starts_at: daysAgo(30) },
+    ]
+    const ids = staleMeetingClients(clients, meetings, NOW).map((r) => r.client.name)
+    expect(ids).toEqual(['Delta', 'Beta', 'Alfa', 'Gamma'])
   })
 })

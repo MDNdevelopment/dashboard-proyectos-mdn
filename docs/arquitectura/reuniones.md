@@ -12,8 +12,10 @@ Calendario compartido de reuniones (reemplaza listas por WhatsApp): crear/editar
   - `MeetingModal.jsx`: formulario crear/editar (convención `undefined`/`null`/objeto, patrón `AdsForm.jsx`).
   - `AttendeePicker.jsx`: chips + botones rápidos por cargo.
   - `GuestEmailsPicker.jsx`: invitados externos (personas de la ficha del cliente y correos a mano).
+  - `StaleClientsModal.jsx`: modal «Crítico» (marcas con +20 días sin reunión realizada).
   - `meetingsApi.js`: CRUD, `markMeetingHeld(id)`, `unmarkMeetingHeld(id)`, `cancelMeeting(id)`, `updateMeeting`, `deleteMeeting`, `resolveClientsSnapshot`, `countMeetingsHeldForLine`, `loadHeldClientIdsForLine`.
 - `src/components/common/ClientPicker.jsx`: selector múltiple de marcas (buscador + chips, sin botones por cargo); compartido con Tareas y CNP (§2.4/§2.4quinquies).
+- `src/utils/reunionesMeta.js`: `staleMeetingClients`, `STALE_MEETING_DAYS` (además de la meta de Operaciones).
 - `src/utils/formatDate.js` (`fmtTime12`).
 - `netlify/functions/_lib/mcpWriteMeetings.js` (escritura vía MCP).
 
@@ -81,6 +83,14 @@ Tabla `meetings`: `id, company_id, title, client_id→metric_clients (SET NULL),
 - Click "Completadas"/"Canceladas" → `statusFilter` con toggle; click "Agendadas" → `statusFilter = "todas"` (sin toggle). Las cards son el único control de ese filtro.
 - Dos `<select className="input-base">` (patrón de filtros dropdown de Tareas/Tickets/Ads, ver `BaseView.jsx`; no segmented control): modalidad (Todas/Presencial/Videollamada) y alcance (Todas/Solo las mías: `attendee_ids.includes(userProfile.user_id)`).
 - Los 3 filtros se combinan en `calendarMeetings` (lo que recibe `CalendarView`, en vez de `meetings` crudo); no se restringe al mes visible (preserva días de desborde). Todo client-side.
+
+### Marcas críticas (botón «Crítico»)
+- `staleMeetingClients(clients, meetings)`: marcas activas (`loadClients`) cuya última reunión `realizada` (por `client_ids`, fallback `client_id`) tiene más de `STALE_MEETING_DAYS` (20) días, o que nunca tuvieron una. Programadas vencidas y canceladas no reinician el contador.
+- `hasUpcoming`: tiene una `programada` a futuro; sigue en la lista con un punto azul.
+- Orden: nunca primero, luego más días, luego nombre.
+- Se deriva en `ReunionesPage` del estado realtime de `meetings`: no hay fetch ni tabla propia.
+- Solo con `reuniones.manage`, y el botón se oculta si la lista está vacía. No se abre sola: solo al hacer click.
+- Click en un avatar → cierra el modal y abre `MeetingModal` en modo crear con `defaultClientIds=[id]` (prop solo usada al crear).
 
 ### Participantes (`AttendeePicker`)
 - Botones rápidos por `users.access_level` (no por `positions.position_name`, texto libre): "Solo directores" = 4, "Solo jefes" = 3, "Directores y jefes" = ≥3, "Solo coordinadores" = 2, "Directores, jefes y coordinadores" = ≥2, "Toda la empresa" = todos. Cada botón reemplaza la selección; "Quitar a todos".

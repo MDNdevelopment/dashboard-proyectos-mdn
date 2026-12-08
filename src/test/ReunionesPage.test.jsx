@@ -494,3 +494,55 @@ describe('ReunionesPage — sin permiso de gestión', () => {
     expect(screen.queryByRole('button', { name: /realizada/i })).not.toBeInTheDocument()
   })
 })
+
+describe('ReunionesPage — marcas críticas (+20 días sin reunión)', () => {
+  it('quien gestiona ve "Crítico"; el modal lista la marca y al tocarla agenda con ella', async () => {
+    useAuth.mockReturnValue({
+      userProfile: { user_id: 'u1', company_id: 'co-1' },
+      can: (key) => key === 'reuniones.manage',
+    })
+    const user = userEvent.setup()
+    renderPage()
+    const critico = await screen.findByRole('button', { name: /Crítico/ })
+    expect(critico).toHaveTextContent('1')
+    await user.click(critico)
+    expect(
+      screen.getByRole('dialog', { name: /1 marca con \+20 días sin reunión/ }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Agendar reunión con Banco Exterior/ }))
+    expect(screen.queryByRole('dialog', { name: /sin reunión/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Nueva reunión' })).toBeInTheDocument()
+    expect(screen.getByText('Banco Exterior')).toBeInTheDocument()
+  })
+
+  it('una marca con reunión realizada reciente no cuenta como crítica', async () => {
+    useAuth.mockReturnValue({
+      userProfile: { user_id: 'u1', company_id: 'co-1' },
+      can: (key) => key === 'reuniones.manage',
+    })
+    mockMeetingsSelect([
+      {
+        id: 'm-1',
+        title: 'Revisión',
+        company_id: 'co-1',
+        client_ids: ['c-1'],
+        starts_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+        status: 'realizada',
+        attendee_ids: [],
+      },
+    ])
+    renderPage()
+    await screen.findByRole('button', { name: /Nueva reunión/ })
+    expect(screen.queryByRole('button', { name: /Crítico/ })).not.toBeInTheDocument()
+  })
+
+  it('sin reuniones.manage no aparece el botón', async () => {
+    useAuth.mockReturnValue({
+      userProfile: { user_id: 'u2', company_id: 'co-1' },
+      can: () => false,
+    })
+    renderPage()
+    await waitFor(() => expect(screen.getByText('Reuniones')).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: /Crítico/ })).not.toBeInTheDocument()
+  })
+})
