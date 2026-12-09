@@ -31,7 +31,7 @@ const COLUMNAS = {
 const ANCHO_BORRAR = 26
 // Encabezado y total quedan a la vista mientras la tabla hace scroll.
 const CABEZA = 'sticky top-0 z-10 bg-[#f7f5ee]'
-const PIE = 'sticky bottom-0 bg-[#f7f5ee]'
+const PIE = 'bg-[#f7f5ee]'
 
 const CAMPO = { bs: 'montoBs', tasa: 'tasa', usd: 'montoUsd' }
 
@@ -209,7 +209,6 @@ export default function LibroTabla({
   const pie = {
     bs: columnas.includes('bs') ? formatoCelda(sumar(filas, 'montoBs')) : '',
     usd: columnas.includes('usd') ? formatoUsd(sumar(filas)) : '',
-    pagado: rol === 'cartera' ? `${filas.filter((f) => f.pagado).length}/${filas.length}` : '',
     pct:
       columnas.includes('pct') && filas.length
         ? `${(
@@ -224,6 +223,25 @@ export default function LibroTabla({
           ).toFixed(1)}%`
         : '',
   }
+  // Clientes lleva dos líneas al pie: lo ya pagado y el total facturado.
+  const pagadas = rol === 'cartera' ? filas.filter((f) => f.pagado) : []
+  const pies =
+    rol === 'cartera'
+      ? [
+          {
+            id: 'pagado',
+            descripcion: `${pagadas.length} de ${filas.length} pagados`,
+            usd: formatoUsd(sumar(pagadas)),
+            pct: `${(
+              pctDeCartera(
+                pagadas.map((f) => f.id),
+                cartera,
+              ) * 100
+            ).toFixed(1)}%`,
+          },
+          { ...pie, id: 'facturado', descripcion: 'Facturado' },
+        ]
+      : [{ ...pie, id: 'total', [columnas[0]]: pie[columnas[0]] || 'Total' }]
 
   return (
     <section
@@ -296,7 +314,13 @@ export default function LibroTabla({
                         <input
                           type="checkbox"
                           checked={fila.pagado}
-                          disabled={!canEdit}
+                          // Pagado sin monto no se puede marcar, pero sí desmarcar.
+                          disabled={!canEdit || (!fila.pagado && !fila.montoUsd)}
+                          title={
+                            canEdit && !fila.pagado && !fila.montoUsd
+                              ? 'Ponle un monto al cliente para marcarlo como pagado'
+                              : undefined
+                          }
                           aria-label={`Pagó, fila ${i + 1}`}
                           onChange={(e) => onCambiar([{ ...fila, pagado: e.target.checked }])}
                           className="h-4 w-4 accent-[#2e9e4f]"
@@ -356,18 +380,22 @@ export default function LibroTabla({
             ))}
           </tbody>
           {filas.length > 0 && (
-            <tfoot>
-              <tr>
-                {columnas.map((c, i) => (
-                  <td
-                    key={c}
-                    className={`${PIE} px-2 py-2 text-right font-mono text-[12.5px] font-bold text-[#111]`}
-                  >
-                    {pie[c] || (i === 0 ? <span className="float-left">Total</span> : '')}
-                  </td>
-                ))}
-                {canEdit && <td className={PIE} />}
-              </tr>
+            <tfoot className="sticky bottom-0">
+              {pies.map(({ id, ...celdas }) => (
+                <tr key={id}>
+                  {columnas.map((c) => (
+                    <td
+                      key={c}
+                      className={`${PIE} px-1 py-1.5 font-mono text-[12px] font-bold whitespace-nowrap ${
+                        COLUMNAS[c].numero ? 'text-right' : 'text-left pl-2'
+                      } ${id === 'pagado' ? 'text-[#2e7d32]' : 'text-[#111]'}`}
+                    >
+                      {celdas[c]}
+                    </td>
+                  ))}
+                  {canEdit && <td className={PIE} />}
+                </tr>
+              ))}
             </tfoot>
           )}
         </table>

@@ -57,7 +57,7 @@ Módulo de **nivel empresa**: un "libro" libre de ingresos y egresos que replica
 - No hay columna de tasa: "=Bs/tasa" en la celda $ guarda `monto_bs`, `tasa` y `monto_usd`, y al enfocarla vuelve a mostrar la fórmula. Un $ escrito a mano limpia Bs y tasa si el $ era calculado.
 - Celdas numéricas y de fecha se aplican al salir; texto, en cada tecla.
 
-- En la tabla Clientes (`cartera`) la primera columna es un check manual **Pagó** (`pagado`), como las celdas verdes de la hoja: pinta la fila y el pie cuenta `n/total`. Es independiente de "Cubre" y no cambia totales ni Pendiente.
+- En la tabla Clientes (`cartera`) la primera columna es un check manual **Pagó** (`pagado`), como las celdas verdes de la hoja: pinta la fila. No se puede marcar sin monto, y borrar el monto (o ponerlo en 0) la desmarca; esto se valida solo en la UI. El pie tiene dos líneas: `n de total pagados` con la suma y el % de lo pagado, y `Facturado` con el total. Es independiente de "Cubre" y no cambia totales ni Pendiente.
 
 ### Cálculos
 - **%** de un cobro = parte de la cartera que suman las marcas elegidas en "Cubre" (la fórmula `=D25+D26` de la hoja). **Pendiente** (solo en el Dashboard) = cartera que ningún cobro cubre; un abono parcial cuenta como cubierta.

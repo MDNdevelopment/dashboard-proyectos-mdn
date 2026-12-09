@@ -13,6 +13,7 @@ function Banco({ inicial, espia = () => {}, canEdit = true, rol = 'libre' }) {
       rol={rol}
       tablaId="t"
       filas={filas}
+      cartera={rol === 'cartera' ? filas : []}
       anio={2026}
       canEdit={canEdit}
       onCambiar={(cambiadas) => {
@@ -122,16 +123,63 @@ describe('LibroTabla', () => {
     )
     const check = screen.getByLabelText('Pagó, fila 1')
     expect(check).not.toBeChecked()
-    expect(screen.getByText('0/1')).toBeInTheDocument()
+    expect(screen.getByText('0 de 1 pagados')).toBeInTheDocument()
     await user.click(check)
     expect(espia).toHaveBeenCalledWith([expect.objectContaining({ pagado: true })])
     expect(screen.getByLabelText('Pagó, fila 1')).toBeChecked()
-    expect(screen.getByText('1/1')).toBeInTheDocument()
+    expect(screen.getByText('1 de 1 pagados')).toBeInTheDocument()
     expect(screen.getByLabelText('Pagó, fila 1').closest('td')).toHaveClass('bg-[#dff3e0]')
   })
 
   it('sin permiso el check "pagó" está deshabilitado', () => {
     render(<Banco rol="cartera" inicial={unaFila({ pagado: true })} canEdit={false} />)
     expect(screen.getByLabelText('Pagó, fila 1')).toBeDisabled()
+  })
+
+  it('el pie de Clientes separa lo pagado de lo facturado', () => {
+    render(
+      <Banco
+        rol="cartera"
+        inicial={[
+          { ...nuevaFila('t', 1), descripcion: 'SIEC', montoUsd: 1500, pagado: true },
+          { ...nuevaFila('t', 2), descripcion: 'PUSH', montoUsd: 900 },
+          { ...nuevaFila('t', 3), descripcion: 'CEI', montoUsd: 600, pagado: true },
+        ]}
+      />,
+    )
+    const pagados = screen.getByText('2 de 3 pagados').closest('tr')
+    expect(pagados).toHaveTextContent('$2.100,00')
+    expect(pagados).toHaveTextContent('70.0%')
+    const facturado = screen.getByText('Facturado').closest('tr')
+    expect(facturado).toHaveTextContent('$3.000,00')
+    expect(facturado).toHaveTextContent('100.0%')
+  })
+
+  it('no deja marcar "pagó" hasta que el cliente tenga monto, y lo quita si se borra', async () => {
+    const user = userEvent.setup()
+    render(<Banco rol="cartera" inicial={unaFila({ descripcion: 'SIEC' })} />)
+    const check = screen.getByLabelText('Pagó, fila 1')
+    const monto = screen.getByLabelText('Monto, fila 1')
+    expect(check).toBeDisabled()
+    expect(check).toHaveAttribute('title', expect.stringContaining('Ponle un monto'))
+
+    await user.click(monto)
+    await user.keyboard('500')
+    await user.tab()
+    expect(check).toBeEnabled()
+    await user.click(check)
+    expect(check).toBeChecked()
+
+    await user.clear(monto)
+    await user.tab()
+    expect(check).not.toBeChecked()
+    expect(check).toBeDisabled()
+  })
+
+  it('una fila que ya estaba pagada sin monto se puede desmarcar', async () => {
+    const user = userEvent.setup()
+    render(<Banco rol="cartera" inicial={unaFila({ descripcion: 'SIEC', pagado: true })} />)
+    await user.click(screen.getByLabelText('Pagó, fila 1'))
+    expect(screen.getByLabelText('Pagó, fila 1')).not.toBeChecked()
   })
 })

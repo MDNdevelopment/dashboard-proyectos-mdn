@@ -246,6 +246,8 @@ export function aplicarCelda(fila, columna, texto, anio) {
     return {
       ...fila,
       montoUsd: valor === null ? null : redondear(valor),
+      // Sin monto no puede quedar como pagado.
+      pagado: Boolean(fila.pagado && valor),
       montoBs: derivado(fila) ? null : fila.montoBs,
       tasa: derivado(fila) ? null : fila.tasa,
       formula,
