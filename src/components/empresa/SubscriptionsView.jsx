@@ -14,7 +14,6 @@ import {
   SERVICE_TYPES,
   nextBillingDate,
   daysUntil,
-  dueWithin,
   formatAmount,
   missingInfo,
   monthlyEquivalent,
@@ -73,7 +72,6 @@ export default function SubscriptionsView({ companyId, canManage = false }) {
   const [statusFilter, setStatusFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [ownerFilter, setOwnerFilter] = useState('')
-  const [dueFilter, setDueFilter] = useState('') // '' | '7d'
 
   const load = useCallback(async () => {
     if (!companyId) return
@@ -132,9 +130,8 @@ export default function SubscriptionsView({ companyId, canManage = false }) {
       .filter((s) => !statusFilter || s.status === statusFilter)
       .filter((s) => !typeFilter || s.service_type === typeFilter)
       .filter((s) => !ownerFilter || s.owner_user_id === ownerFilter)
-      .filter((s) => dueFilter !== '7d' || dueWithin(s, today))
       .sort(byStatusThenName)
-  }, [subs, search, statusFilter, typeFilter, ownerFilter, dueFilter, today])
+  }, [subs, search, statusFilter, typeFilter, ownerFilter])
 
   const mdnRows = filtered.filter((s) => !isLoyalty(s))
   const loyaltyRows = filtered.filter(isLoyalty)
@@ -144,7 +141,7 @@ export default function SubscriptionsView({ companyId, canManage = false }) {
     (s) => s.status === 'activa' && s.currency === 'USD' && !isLoyalty(s),
   ).length
   const loyaltyActiveCount = subs.filter((s) => s.status === 'activa' && isLoyalty(s)).length
-  const hasFilters = search || statusFilter || typeFilter || ownerFilter || dueFilter
+  const hasFilters = search || statusFilter || typeFilter || ownerFilter
 
   const cardClass = (on) =>
     `text-left bg-white rounded-xl border p-4 transition-colors ${
@@ -405,7 +402,7 @@ export default function SubscriptionsView({ companyId, canManage = false }) {
       <div className="flex items-end justify-between gap-4">
         <div className="flex-1">
           <FilterBar
-            cols={5}
+            cols={4}
             onClear={
               hasFilters
                 ? () => {
@@ -413,7 +410,6 @@ export default function SubscriptionsView({ companyId, canManage = false }) {
                     setStatusFilter('')
                     setTypeFilter('')
                     setOwnerFilter('')
-                    setDueFilter('')
                   }
                 : undefined
             }
@@ -466,16 +462,6 @@ export default function SubscriptionsView({ companyId, canManage = false }) {
                     {employeeName[e.user_id]}
                   </option>
                 ))}
-              </select>
-            </FilterField>
-            <FilterField label="Próximo cobro">
-              <select
-                className="input-base text-[14px] py-1.5 w-full"
-                value={dueFilter}
-                onChange={(e) => setDueFilter(e.target.value)}
-              >
-                <option value="">Cualquiera</option>
-                <option value="7d">En 7 días</option>
               </select>
             </FilterField>
           </FilterBar>

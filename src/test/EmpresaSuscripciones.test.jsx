@@ -249,27 +249,11 @@ describe('SubscriptionsView', () => {
     expect(await screen.findByText('Hosting antiguo')).toBeInTheDocument()
   })
 
-  it('ya no hay card «Cobran en 7 días»', async () => {
+  it('no hay card ni filtro de «Cobran en 7 días» / «Próximo cobro»', async () => {
     render(<SubscriptionsView companyId="co-1" canManage={false} />)
     await screen.findByText('Adobe Creative Cloud')
     expect(screen.queryByRole('button', { name: /cobran en 7 días/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /suscripciones activas/i })).toBeInTheDocument()
-  })
-
-  it('el filtro Próximo cobro «En 7 días» deja solo las que cobran pronto', async () => {
-    const user = userEvent.setup()
-    mockFetch.mockResolvedValueOnce(
-      MOCK_SUBS.filter((s) => s.id !== 's-4').map((s) =>
-        s.id === 's-1' ? { ...s, billing_day: new Date().getDate() } : s,
-      ),
-    )
-    render(<SubscriptionsView companyId="co-1" canManage={false} />)
-    await screen.findByText('Hosting antiguo')
-    await user.selectOptions(screen.getByRole('combobox', { name: /próximo cobro/i }), '7d')
-    await waitFor(() => {
-      expect(screen.queryByText('Hosting antiguo')).not.toBeInTheDocument()
-    })
-    expect(screen.queryByText('Dominio sin datos')).not.toBeInTheDocument()
-    expect(screen.getByText('Adobe Creative Cloud')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /próximo cobro/i })).not.toBeInTheDocument()
   })
 })
