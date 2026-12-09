@@ -17,6 +17,7 @@ import {
 
 // Anchos fijos en px: las tablas van una al lado de otra, como en la hoja.
 const COLUMNAS = {
+  pagado: { titulo: '✓', ancho: 30, calculada: true },
   fecha: { titulo: 'Fecha', ancho: 56 },
   descripcion: { titulo: 'Descripción', ancho: 160 },
   bs: { titulo: 'Bs', ancho: 100, numero: true },
@@ -208,6 +209,7 @@ export default function LibroTabla({
   const pie = {
     bs: columnas.includes('bs') ? formatoCelda(sumar(filas, 'montoBs')) : '',
     usd: columnas.includes('usd') ? formatoUsd(sumar(filas)) : '',
+    pagado: rol === 'cartera' ? `${filas.filter((f) => f.pagado).length}/${filas.length}` : '',
     pct:
       columnas.includes('pct') && filas.length
         ? `${(
@@ -283,8 +285,24 @@ export default function LibroTabla({
             {filas.map((fila, i) => (
               <tr key={fila.id} className="group border-b border-[#f0ede3]">
                 {columnas.map((c) => (
-                  <td key={c} className="border-r border-[#f0ede3] p-0">
-                    {c === 'cubre' ? (
+                  <td
+                    key={c}
+                    className={`border-r border-[#f0ede3] p-0 ${
+                      rol === 'cartera' && fila.pagado && c !== 'pct' ? 'bg-[#dff3e0]' : ''
+                    }`}
+                  >
+                    {c === 'pagado' ? (
+                      <label className="flex items-center justify-center py-1.5">
+                        <input
+                          type="checkbox"
+                          checked={fila.pagado}
+                          disabled={!canEdit}
+                          aria-label={`Pagó, fila ${i + 1}`}
+                          onChange={(e) => onCambiar([{ ...fila, pagado: e.target.checked }])}
+                          className="h-4 w-4 accent-[#2e9e4f]"
+                        />
+                      </label>
+                    ) : c === 'cubre' ? (
                       <CubreSelector
                         ids={fila.carteraIds}
                         cartera={cartera}
