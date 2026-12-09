@@ -12,6 +12,7 @@ export const CHANGELOG = [
     version: '1.2.0',
     title: 'Mejoras en Campañas y Empresa',
     changes: [
+      'En Finanzas → Relación, la tabla de Clientes tiene ahora una casilla ✓ para marcar los que ya pagaron (lo que en la hoja se pinta de verde): la fila se pone verde y abajo se ve cuántos van pagados.',
       'En Finanzas ahora puedes cerrar el mes: el botón «Cerrar mes», junto al selector de mes, deja el libro de ese mes en solo lectura para todos. Si hay que corregir algo, quien tenga el permiso lo puede reabrir con «Reabrir mes».',
       'Finanzas tiene una forma nueva de llenarse, parecida a la hoja de cálculo: tablas de Relación, Distribución y Ganancia socio, una al lado de otra, donde se escribe directo, se puede pegar desde Excel, usar fórmulas como =Bs/tasa, y agregar tablas propias. Todo se guarda solo, y el Dashboard calcula cartera, cobranza, pendiente, gastos contra presupuesto y ganancia a partir de lo que se llena. Reemplaza a las pestañas anteriores de Facturación, Clientes y Movimientos; la mensualidad de los clientes se edita en Empresa → Clientes.',
       'En el «Chequeo de temporada» ahora puedes agrupar las cuentas por SM: al hacer clic en el encabezado «SM» quedan seguidas todas las cuentas de cada social, con su nombre y cuántas cuentas lleva (un clic ordena de la A a la Z, otro de la Z a la A y el tercero vuelve a la vista normal). Se usa la social que aparece en la casilla, aunque la hayan cambiado a mano para la temporada.',
