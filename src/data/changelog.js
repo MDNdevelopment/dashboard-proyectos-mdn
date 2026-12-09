@@ -12,6 +12,7 @@ export const CHANGELOG = [
     version: '1.2.0',
     title: 'Mejoras en Campañas y Empresa',
     changes: [
+      'En Finanzas → Relación, la tabla de Clientes tiene ahora una casilla ✓ para marcar los que ya pagaron (lo que en la hoja se pinta de verde): la fila se pone verde y abajo se ve cuántos van pagados.',
       'En Finanzas ahora puedes cerrar el mes: el botón «Cerrar mes», junto al selector de mes, deja el libro de ese mes en solo lectura para todos. Si hay que corregir algo, quien tenga el permiso lo puede reabrir con «Reabrir mes».',
       'Finanzas tiene una forma nueva de llenarse, parecida a la hoja de cálculo: tablas de Relación, Distribución y Ganancia socio, una al lado de otra, donde se escribe directo, se puede pegar desde Excel, usar fórmulas como =Bs/tasa, y agregar tablas propias. Todo se guarda solo, y el Dashboard calcula cartera, cobranza, pendiente, gastos contra presupuesto y ganancia a partir de lo que se llena. Reemplaza a las pestañas anteriores de Facturación, Clientes y Movimientos; la mensualidad de los clientes se edita en Empresa → Clientes.',
       'Reuniones: nuevo botón «Crítico» con las marcas que llevan más de 20 días sin una reunión realizada (o que nunca han tenido una). Abre una ventana con sus logos y los días sin reunión de cada una; un punto azul indica las que ya tienen una reunión agendada. Al tocar una marca se abre «Nueva reunión» con esa marca ya elegida. La lista se actualiza sola: al marcar una reunión como realizada, la marca sale de la lista. Solo lo ven quienes pueden agendar reuniones.',

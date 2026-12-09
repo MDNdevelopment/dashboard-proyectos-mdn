@@ -21,7 +21,7 @@ Módulo de **nivel empresa**: un "libro" libre de ingresos y egresos que replica
 ## Datos
 
 - `fin_libro_tablas`: `id, company_id, year, month, vista ('relacion'|'distribucion'|'cuentas'), rol, titulo, orden`. Único `(company_id,year,month,rol)` salvo `rol='libre'`.
-- `fin_libro_filas`: `id` (generado en el cliente), `tabla_id` (cascade), `company_id, orden, fecha, descripcion, monto_bs, tasa, monto_usd, formula, cartera_ids uuid[], client_id→metric_clients, nota, updated_by, updated_at`.
+- `fin_libro_filas`: `id` (generado en el cliente), `tabla_id` (cascade), `company_id, orden, fecha, descripcion, monto_bs, tasa, monto_usd, formula, cartera_ids uuid[], client_id→metric_clients, nota, pagado boolean (check manual de Clientes), updated_by, updated_at`.
 - `fin_libro_meses`: `company_id, year, month, pct_gastos, pct_socios, pct_ganancia` (72/18/10), `closed, closed_at, closed_by` (cierre del mes).
 - Tablas `fin_*` del circuito anterior (`fin_months`, `fin_invoices`, `fin_payments`, …): **histórico**, ninguna parte de la app las lee ni escribe (ver `datos.md`).
 
@@ -56,6 +56,8 @@ Módulo de **nivel empresa**: un "libro" libre de ingresos y egresos que replica
 - Números en formato venezolano o con punto decimal (`parseNumero`); fórmulas `+ − × ÷ ()` con "=" (sin `eval`).
 - No hay columna de tasa: "=Bs/tasa" en la celda $ guarda `monto_bs`, `tasa` y `monto_usd`, y al enfocarla vuelve a mostrar la fórmula. Un $ escrito a mano limpia Bs y tasa si el $ era calculado.
 - Celdas numéricas y de fecha se aplican al salir; texto, en cada tecla.
+
+- En la tabla Clientes (`cartera`) la primera columna es un check manual **Pagó** (`pagado`), como las celdas verdes de la hoja: pinta la fila y el pie cuenta `n/total`. Es independiente de "Cubre" y no cambia totales ni Pendiente.
 
 ### Cálculos
 - **%** de un cobro = parte de la cartera que suman las marcas elegidas en "Cubre" (la fórmula `=D25+D26` de la hoja). **Pendiente** (solo en el Dashboard) = cartera que ningún cobro cubre; un abono parcial cuenta como cubierta.

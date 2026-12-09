@@ -18,7 +18,7 @@ const PARTIDA = ['fecha', 'descripcion', 'bs', 'usd', 'saldo']
 
 /** Columnas de cada tipo de tabla. */
 export const COLUMNAS_POR_ROL = {
-  cartera: ['descripcion', 'usd', 'pct'],
+  cartera: ['pagado', 'descripcion', 'usd', 'pct'],
   cobro_bs: ['descripcion', 'bs', 'cubre', 'pct'],
   cobro_divisa: ['descripcion', 'usd', 'cubre', 'pct'],
   campana: ['descripcion', 'bs', 'usd'],
@@ -201,6 +201,7 @@ export function nuevaFila(tablaId, orden) {
     carteraIds: [],
     clientId: null,
     nota: '',
+    pagado: false,
   }
 }
 
@@ -212,7 +213,8 @@ export function filaVacia(f) {
     f.tasa === null &&
     f.montoUsd === null &&
     !f.carteraIds.length &&
-    !f.nota
+    !f.nota &&
+    !f.pagado
   )
 }
 

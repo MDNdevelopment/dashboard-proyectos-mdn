@@ -48,7 +48,12 @@ describe('libroApi', () => {
     ]
     const r = await api.loadLibroMes('co', 2026, 11)
     expect(r.filas).toHaveLength(1001)
-    expect(r.filas[0]).toMatchObject({ tablaId: 't1', montoUsd: 2.5, montoBs: null })
+    expect(r.filas[0]).toMatchObject({
+      tablaId: 't1',
+      montoUsd: 2.5,
+      montoBs: null,
+      pagado: false,
+    })
     expect(paso(db.llamadas[3], 'range')).toEqual(['range', 1000, 1999])
     expect(r.pcts).toEqual({ gastos: 72, socios: 18, ganancia: 10 })
   })
@@ -56,7 +61,7 @@ describe('libroApi', () => {
   it('guarda con las columnas de la base y no llama si no hay filas', async () => {
     await api.guardarFilas([], { companyId: 'co' })
     expect(db.llamadas).toHaveLength(0)
-    await api.guardarFilas([{ id: 'a', tablaId: 't', montoUsd: 3, carteraIds: [] }], {
+    await api.guardarFilas([{ id: 'a', tablaId: 't', montoUsd: 3, carteraIds: [], pagado: true }], {
       companyId: 'co',
       userId: 'u',
     })
@@ -65,6 +70,7 @@ describe('libroApi', () => {
       tabla_id: 't',
       company_id: 'co',
       monto_usd: 3,
+      pagado: true,
       updated_by: 'u',
     })
   })

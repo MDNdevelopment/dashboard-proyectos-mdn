@@ -22,6 +22,7 @@ export function normalizarFila(r) {
     carteraIds: r.cartera_ids ?? [],
     clientId: r.client_id ?? null,
     nota: r.nota ?? '',
+    pagado: r.pagado ?? false,
   }
 }
 
@@ -40,6 +41,7 @@ function aColumnas(f, companyId, userId) {
     cartera_ids: f.carteraIds,
     client_id: f.clientId,
     nota: f.nota,
+    pagado: f.pagado ?? false,
     updated_by: userId ?? null,
     updated_at: new Date().toISOString(),
   }

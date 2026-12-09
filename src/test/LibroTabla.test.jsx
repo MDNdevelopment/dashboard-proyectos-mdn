@@ -110,4 +110,28 @@ describe('LibroTabla', () => {
     expect(screen.queryByRole('button', { name: '+ Fila' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Eliminar fila 1' })).not.toBeInTheDocument()
   })
+  it('el check "pagó" de Clientes marca la fila, la pinta y cuenta en el pie', async () => {
+    const user = userEvent.setup()
+    const espia = vi.fn()
+    render(
+      <Banco
+        rol="cartera"
+        espia={espia}
+        inicial={unaFila({ descripcion: 'SIEC', montoUsd: 100 })}
+      />,
+    )
+    const check = screen.getByLabelText('Pagó, fila 1')
+    expect(check).not.toBeChecked()
+    expect(screen.getByText('0/1')).toBeInTheDocument()
+    await user.click(check)
+    expect(espia).toHaveBeenCalledWith([expect.objectContaining({ pagado: true })])
+    expect(screen.getByLabelText('Pagó, fila 1')).toBeChecked()
+    expect(screen.getByText('1/1')).toBeInTheDocument()
+    expect(screen.getByLabelText('Pagó, fila 1').closest('td')).toHaveClass('bg-[#dff3e0]')
+  })
+
+  it('sin permiso el check "pagó" está deshabilitado', () => {
+    render(<Banco rol="cartera" inicial={unaFila({ pagado: true })} canEdit={false} />)
+    expect(screen.getByLabelText('Pagó, fila 1')).toBeDisabled()
+  })
 })
