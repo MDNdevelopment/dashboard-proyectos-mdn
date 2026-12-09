@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   aplicarCelda,
+  columnasDe,
+  filaVacia,
   filasCambiadas,
   fusionarFilas,
   nuevaFila,
@@ -169,5 +171,14 @@ describe('fusión de una fila que se guardó en blanco', () => {
     const enBlanco = fila('t', { id: 'x' })
     const escrita = { ...enBlanco, descripcion: 'AGUAS' }
     expect(fusionarFilas([escrita], [enBlanco], [])).toEqual([escrita])
+  })
+})
+
+describe('pagado en Clientes', () => {
+  it('la tabla de clientes lleva el check y una fila marcada no está vacía', () => {
+    expect(columnasDe('cartera')[0]).toBe('pagado')
+    expect(nuevaFila('t', 1).pagado).toBe(false)
+    expect(filaVacia(nuevaFila('t', 1))).toBe(true)
+    expect(filaVacia({ ...nuevaFila('t', 1), pagado: true })).toBe(false)
   })
 })
