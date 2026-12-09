@@ -6,6 +6,8 @@ import {
   monthlyEquivalent,
   totalsByCurrency,
   formatAmount,
+  isLoyalty,
+  teamSplit,
 } from '../utils/subscriptions'
 
 const sub = (over = {}) => ({
@@ -125,5 +127,55 @@ describe('dueWithin', () => {
   it('pausada o sin día de cobro → false', () => {
     expect(dueWithin(sub({ status: 'pausada', billing_day: 16 }), '2026-10-15')).toBe(false)
     expect(dueWithin(sub({ billing_day: null }), '2026-10-15')).toBe(false)
+  })
+})
+
+describe('isLoyalty', () => {
+  it('solo el tipo loyalty cuenta como Loyalty', () => {
+    expect(isLoyalty(sub({ service_type: 'loyalty' }))).toBe(true)
+    expect(isLoyalty(sub({ service_type: 'otro', name: 'Loyalty Cow' }))).toBe(false)
+  })
+})
+
+describe('teamSplit', () => {
+  // Suscripciones MDN de diciembre 2026 (PDF): 16 mensuales + Magnific y TikTok anuales.
+  const MDN_DIC_2026 = [
+    9.5, 20, 60, 60, 20, 20, 60, 20, 20, 100, 19.99, 49.99, 19.99, 20, 10, 6,
+  ].map((amount) => sub({ amount }))
+  const ANUALES = [
+    sub({ amount: 174, frequency: 'anual' }),
+    sub({ amount: 89, frequency: 'anual' }),
+  ]
+  const LOYALTY = [25, 25, 69, 69, 69].map((amount) => sub({ amount, service_type: 'loyalty' }))
+
+  it('cuadra con el PDF: $537.39 ÷ 4 = $134.35 y Loyalty $257 aparte', () => {
+    const r = teamSplit([...MDN_DIC_2026, ...ANUALES, ...LOYALTY], 4)
+    expect(r.mdnTotal).toBe(537.39)
+    expect(r.perTeam).toBe(134.35)
+    expect(r.loyaltyTotal).toBe(257)
+    expect(r.roundingDiff).toBe(0.01)
+  })
+
+  it('ignora las no activas y las que no son USD (y las cuenta)', () => {
+    const r = teamSplit(
+      [
+        sub({ amount: 40 }),
+        sub({ amount: 99, status: 'pausada' }),
+        sub({ amount: 99, status: 'cancelada' }),
+        sub({ amount: 99, currency: 'Bs' }),
+      ],
+      4,
+    )
+    expect(r.mdnTotal).toBe(40)
+    expect(r.perTeam).toBe(10)
+    expect(r.roundingDiff).toBe(0)
+    expect(r.otherCurrencies).toBe(1)
+  })
+
+  it('sin teams no reparte', () => {
+    const r = teamSplit([sub({ amount: 40 })], 0)
+    expect(r.mdnTotal).toBe(40)
+    expect(r.perTeam).toBe(0)
+    expect(r.roundingDiff).toBe(0)
   })
 })

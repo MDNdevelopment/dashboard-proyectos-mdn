@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 
@@ -54,18 +54,26 @@ const MOCK_SUBS = [
     status: 'activa',
     comment: null,
   },
+  {
+    id: 's-4',
+    name: 'Loyalty Cow',
+    category: 'conectividad',
+    service_type: 'loyalty',
+    amount: 25,
+    currency: 'USD',
+    frequency: 'mensual',
+    billing_day: 28,
+    billing_month: null,
+    card_last4: '1111',
+    owner_user_id: null,
+    status: 'activa',
+    comment: null,
+  },
 ]
 
 const mockFetch = vi.fn().mockResolvedValue(MOCK_SUBS)
 const mockDelete = vi.fn().mockResolvedValue(undefined)
-const MOCK_ALLOCS = [
-  { id: 'a-1', subscription_id: 's-1', line_id: 'l-1', department_id: null, share_pct: null },
-  { id: 'a-2', subscription_id: 's-1', line_id: null, department_id: 7, share_pct: null },
-]
-const mockFetchAllocs = vi.fn().mockResolvedValue(MOCK_ALLOCS)
 vi.mock('../lib/subscriptions', () => ({
-  fetchAllocations: (...a) => mockFetchAllocs(...a),
-  saveAllocations: vi.fn(),
   fetchSubscriptions: (...a) => mockFetch(...a),
   deleteSubscription: (...a) => mockDelete(...a),
   createSubscription: vi.fn(),
@@ -75,9 +83,13 @@ vi.mock('../lib/subscriptions', () => ({
 const mockLoadCompanyEmployees = vi.fn().mockResolvedValue({ data: MOCK_EMPLOYEES, error: null })
 vi.mock('../components/metricas/metricsApi', () => ({
   loadCompanyEmployees: (...a) => mockLoadCompanyEmployees(...a),
-  loadLines: vi
-    .fn()
-    .mockResolvedValue({ data: [{ id: 'l-1', name: 'Team Sabrina' }], error: null }),
+  loadLines: vi.fn().mockResolvedValue({
+    data: [
+      { id: 'l-1', name: 'Team Sabrina', color: '#e91e63' },
+      { id: 'l-2', name: 'Team Bianca', color: '#3f51b5' },
+    ],
+    error: null,
+  }),
 }))
 
 vi.mock('../supabase', () => {
@@ -85,10 +97,7 @@ vi.mock('../supabase', () => {
   const query = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
-    order: vi.fn().mockResolvedValue({
-      data: [{ department_id: 7, department_name: 'Tecnología' }],
-      error: null,
-    }),
+    order: vi.fn().mockResolvedValue({ data: [], error: null }),
   }
   return {
     supabase: { channel: vi.fn(() => channel), removeChannel: vi.fn(), from: vi.fn(() => query) },
@@ -126,7 +135,7 @@ describe('SubscriptionsView', () => {
     render(<SubscriptionsView companyId="co-1" canManage />)
     await screen.findByText('Adobe Creative Cloud')
     expect(screen.getByText('+ Nueva')).toBeInTheDocument()
-    expect(screen.getAllByText('Editar')).toHaveLength(3)
+    expect(screen.getAllByText('Editar')).toHaveLength(MOCK_SUBS.length)
   })
 
   it('resalta las que no tienen tarjeta y marca la fecha por confirmar', async () => {
@@ -165,26 +174,59 @@ describe('SubscriptionsView', () => {
     expect(screen.getByText('Dominio sin datos')).toBeInTheDocument()
   })
 
-  it('el total mensual solo suma las activas', async () => {
+  it('el total MDN suma solo las activas en USD y sin Loyalty', async () => {
     render(<SubscriptionsView companyId="co-1" canManage={false} />)
-    await screen.findByText('Adobe Creative Cloud')
-    // $60 sale en la card de total y en la fila de Adobe; los $10 de la cancelada no suman.
-    expect(screen.getAllByText(/\$60[.,]00/)).toHaveLength(2)
-    expect(screen.queryByText(/\$70[.,]00/)).not.toBeInTheDocument()
+    const reparto = await screen.findByTestId('reparto-teams')
+    // Adobe $60 + Dominio $0; la cancelada ($10) y la Loyalty ($25) no suman.
+    expect(within(reparto).getByText('$60,00')).toBeInTheDocument()
+    expect(within(reparto).queryByText('$95,00')).not.toBeInTheDocument()
   })
 
-  it('muestra a qué línea y departamento está asignada cada suscripción', async () => {
+  it('reparte el total MDN en partes iguales entre los teams (60 ÷ 2 = 30)', async () => {
     render(<SubscriptionsView companyId="co-1" canManage={false} />)
-    await screen.findByText('Adobe Creative Cloud')
-    expect((await screen.findAllByText('Team Sabrina')).length).toBeGreaterThan(0)
-    expect(screen.getAllByText('Tecnología').length).toBeGreaterThan(0)
+    const reparto = await screen.findByTestId('reparto-teams')
+    expect(within(reparto).getByText('Team Sabrina')).toBeInTheDocument()
+    expect(within(reparto).getByText('Team Bianca')).toBeInTheDocument()
+    // Card «Monto a cargar por team» + una fila por team.
+    expect(within(reparto).getAllByText('$30,00')).toHaveLength(3)
   })
 
-  it('el resumen reparte el costo mensual entre las asignaciones (60 / 2 = 30)', async () => {
+  it('lista las Loyalty aparte, con su propio total', async () => {
+    render(<SubscriptionsView companyId="co-1" canManage={false} />)
+    const loyalty = await screen.findByTestId('grupo-loyalty')
+    expect(within(loyalty).getByText('Loyalty Cow')).toBeInTheDocument()
+    expect(within(loyalty).getByText('TOTAL LOYALTY')).toBeInTheDocument()
+    const mdn = screen.getByTestId('grupo-mdn')
+    expect(within(mdn).queryByText('Loyalty Cow')).not.toBeInTheDocument()
+    expect(within(mdn).getByText('Adobe Creative Cloud')).toBeInTheDocument()
+  })
+
+  it('la card Loyalty filtra solo las Loyalty', async () => {
+    const user = userEvent.setup()
     render(<SubscriptionsView companyId="co-1" canManage={false} />)
     await screen.findByText('Adobe Creative Cloud')
-    expect(await screen.findByText(/Costo mensual por línea/i)).toBeInTheDocument()
-    expect(screen.getAllByText('$30,00').length).toBe(2)
+    await user.click(screen.getByRole('button', { name: /loyalty \(aparte\)/i }))
+    await waitFor(() => {
+      expect(screen.queryByText('Adobe Creative Cloud')).not.toBeInTheDocument()
+    })
+    expect(screen.getByText('Loyalty Cow')).toBeInTheDocument()
+  })
+
+  it('una anual muestra su equivalente mensual y el cálculo', async () => {
+    mockFetch.mockResolvedValueOnce([
+      {
+        ...MOCK_SUBS[0],
+        id: 's-9',
+        name: 'Magnific',
+        amount: 174,
+        frequency: 'anual',
+        billing_month: 5,
+      },
+    ])
+    render(<SubscriptionsView companyId="co-1" canManage={false} />)
+    const mdn = await screen.findByTestId('grupo-mdn')
+    expect(within(mdn).getAllByText('$14,50').length).toBeGreaterThan(0)
+    expect(within(mdn).getByText(/Anual \$174,00 ÷ 12/)).toBeInTheDocument()
   })
 
   it('muestra el correo de la cuenta debajo del tipo y responsable', async () => {
@@ -207,18 +249,11 @@ describe('SubscriptionsView', () => {
     expect(await screen.findByText('Hosting antiguo')).toBeInTheDocument()
   })
 
-  it('la card Cobran en 7 días deja solo las que cobran pronto', async () => {
-    const user = userEvent.setup()
-    mockFetch.mockResolvedValueOnce(
-      MOCK_SUBS.map((s) => (s.id === 's-1' ? { ...s, billing_day: new Date().getDate() } : s)),
-    )
+  it('no hay card ni filtro de «Cobran en 7 días» / «Próximo cobro»', async () => {
     render(<SubscriptionsView companyId="co-1" canManage={false} />)
-    await screen.findByText('Hosting antiguo')
-    await user.click(screen.getByRole('button', { name: /cobran en 7 días/i }))
-    await waitFor(() => {
-      expect(screen.queryByText('Hosting antiguo')).not.toBeInTheDocument()
-    })
-    expect(screen.queryByText('Dominio sin datos')).not.toBeInTheDocument()
-    expect(screen.getByText('Adobe Creative Cloud')).toBeInTheDocument()
+    await screen.findByText('Adobe Creative Cloud')
+    expect(screen.queryByRole('button', { name: /cobran en 7 días/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /suscripciones activas/i })).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /próximo cobro/i })).not.toBeInTheDocument()
   })
 })

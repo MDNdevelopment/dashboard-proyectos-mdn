@@ -21,8 +21,18 @@ export const SERVICE_TYPES = [
   { key: 'video', label: 'Video', description: 'Edición y generación de video: CapCut, TikTok' },
   { key: 'diseno', label: 'Diseño', description: 'Herramientas de diseño gráfico y creativo' },
   { key: 'almacenamiento', label: 'Almacenamiento', description: 'Nube y espacio de archivos' },
+  {
+    key: 'loyalty',
+    label: 'Loyalty',
+    description: 'Suscripción de una marca (Cow, Fein, Smashack…). No entra en el reparto por team',
+  },
   { key: 'otro', label: 'Otro', description: 'Cualquier otro software' },
 ]
+
+/** ¿Es una suscripción Loyalty? Van aparte y no entran en el total MDN ni en el reparto. */
+export function isLoyalty(sub) {
+  return sub?.service_type === 'loyalty'
+}
 
 export const CURRENCIES = ['USD', 'Bs', 'EUR']
 
@@ -118,85 +128,39 @@ export function formatAmount(amount, currency) {
   return currency === 'USD' ? `$${n}` : currency === 'EUR' ? `€${n}` : `Bs ${n}`
 }
 
-// ── Asignación a líneas / departamentos ─────────────────────────────────────────
+// ── Reparto MDN entre teams ─────────────────────────────────────────────────────
 
 const cents = (n) => Math.round(n * 100)
 
-/** Clave estable del destino de una asignación: `line:<id>` o `dept:<id>`. */
-export function allocationKey(a) {
-  return a.line_id ? `line:${a.line_id}` : `dept:${a.department_id}`
-}
-
 /**
- * Fracción (0-1) que le toca a cada asignación. Sin ningún `share_pct` → partes iguales;
- * con %, se usa el % de cada una. Mantiene el orden recibido.
+ * Total mensual MDN (USD, solo activas, sin Loyalty) dividido en partes iguales entre
+ * `teamCount` teams. El total se redondea a centavos y cada parte también, así que
+ * `perTeam × teamCount` puede diferir del total en algún centavo: `roundingDiff` lo informa
+ * (positivo = las partes suman de más).
+ * @returns {{ mdnTotal: number, loyaltyTotal: number, teamCount: number, perTeam: number,
+ *   roundingDiff: number, otherCurrencies: number }}
  */
-export function allocationShares(allocations = []) {
-  if (allocations.length === 0) return []
-  const manual = allocations.some((a) => a.share_pct != null)
-  return allocations.map((a) => ({
-    ...a,
-    pct: manual ? Number(a.share_pct || 0) / 100 : 1 / allocations.length,
-  }))
-}
-
-/**
- * Errores de una lista de asignaciones (vacía = válida): sin duplicados; si alguna trae %,
- * todas deben traerlo y sumar 100 (±0.01).
- */
-export function validateAllocations(allocations = []) {
-  const errors = []
-  const keys = allocations.map(allocationKey)
-  if (new Set(keys).size !== keys.length) errors.push('Hay destinos repetidos.')
-  const withPct = allocations.filter((a) => a.share_pct != null && a.share_pct !== '')
-  if (withPct.length > 0) {
-    if (withPct.length !== allocations.length) {
-      errors.push('Si pones porcentaje, todas las asignaciones deben tenerlo.')
-    } else {
-      const sum = withPct.reduce((acc, a) => acc + Number(a.share_pct), 0)
-      if (Math.abs(sum - 100) > 0.01) errors.push('Los porcentajes deben sumar 100%.')
-    }
-  }
-  return errors
-}
-
-/**
- * Costo mensual (en centavos exactos) que le toca a cada asignación: equivalente mensual ×
- * fracción. La última absorbe el residuo para que la suma cuadre con el total.
- * Devuelve `[{...alloc, pct, monthly}]`.
- */
-export function allocatedMonthly(sub, allocations = []) {
-  const shares = allocationShares(allocations)
-  if (shares.length === 0) return []
-  const total = cents(monthlyEquivalent(sub))
-  let assigned = 0
-  return shares.map((a, i) => {
-    const isLast = i === shares.length - 1
-    const c = isLast ? total - assigned : Math.round(total * a.pct)
-    assigned += c
-    return { ...a, monthly: c / 100 }
-  })
-}
-
-/**
- * Suma mensual por destino (solo activas y USD) para el resumen de Suscripciones.
- * @returns {{ lines: Record<string, number>, departments: Record<string, number>, unassigned: number }}
- */
-export function costsByTarget(subs = [], allocations = []) {
-  const bySub = {}
-  allocations.forEach((a) => (bySub[a.subscription_id] ??= []).push(a))
-  const out = { lines: {}, departments: {}, unassigned: 0 }
+export function teamSplit(subs = [], teamCount = 0) {
+  let mdn = 0
+  let loyalty = 0
+  let otherCurrencies = 0
   for (const s of subs) {
-    if (s.status !== 'activa' || s.currency !== 'USD') continue
-    const rows = allocatedMonthly(s, bySub[s.id] ?? [])
-    if (rows.length === 0) {
-      out.unassigned += monthlyEquivalent(s)
+    if (s.status !== 'activa') continue
+    if (s.currency !== 'USD') {
+      otherCurrencies += 1
       continue
     }
-    rows.forEach((r) => {
-      if (r.line_id) out.lines[r.line_id] = (out.lines[r.line_id] ?? 0) + r.monthly
-      else out.departments[r.department_id] = (out.departments[r.department_id] ?? 0) + r.monthly
-    })
+    if (isLoyalty(s)) loyalty += monthlyEquivalent(s)
+    else mdn += monthlyEquivalent(s)
   }
-  return out
+  const totalCents = cents(mdn)
+  const perTeamCents = teamCount > 0 ? Math.round(totalCents / teamCount) : 0
+  return {
+    mdnTotal: totalCents / 100,
+    loyaltyTotal: cents(loyalty) / 100,
+    teamCount,
+    perTeam: perTeamCents / 100,
+    roundingDiff: teamCount > 0 ? (perTeamCents * teamCount - totalCents) / 100 : 0,
+    otherCurrencies,
+  }
 }
