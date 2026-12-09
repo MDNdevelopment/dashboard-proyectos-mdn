@@ -185,7 +185,6 @@ describe('SubscriptionsView', () => {
   it('reparte el total MDN en partes iguales entre los teams (60 ÷ 2 = 30)', async () => {
     render(<SubscriptionsView companyId="co-1" canManage={false} />)
     const reparto = await screen.findByTestId('reparto-teams')
-    expect(within(reparto).getByText('÷ 2')).toBeInTheDocument()
     expect(within(reparto).getByText('Team Sabrina')).toBeInTheDocument()
     expect(within(reparto).getByText('Team Bianca')).toBeInTheDocument()
     // Card «Monto a cargar por team» + una fila por team.

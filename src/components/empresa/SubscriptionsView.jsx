@@ -318,20 +318,13 @@ export default function SubscriptionsView({ companyId, canManage = false }) {
         data-testid="reparto-teams"
       >
         <p className={LABEL}>Reparto mensual MDN por team (USD)</p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="rounded-lg border border-[#e8e5db] bg-[#faf9f5] px-4 py-3">
             <p className="text-[12.5px] text-[#555]">Total de suscripciones MDN</p>
             <p className="text-[22px] font-bold font-mono text-[#111]">
               {formatAmount(split.mdnTotal, 'USD')}
             </p>
             <p className="text-[12px] text-[#888]">{mdnActiveCount} activas · sin Loyalty</p>
-          </div>
-          <div className="rounded-lg border border-[#e8e5db] bg-[#faf9f5] px-4 py-3">
-            <p className="text-[12.5px] text-[#555]">Dividido entre</p>
-            <p className="text-[22px] font-bold font-mono text-[#111]">÷ {split.teamCount}</p>
-            <p className="text-[12px] text-[#888] truncate">
-              {teams.length > 0 ? teams.map((t) => t.name).join(', ') : 'Sin teams operativos'}
-            </p>
           </div>
           <div className="rounded-lg bg-[#FFB800] px-4 py-3">
             <p className="text-[12.5px] font-semibold text-[#111]">Monto a cargar por team</p>
