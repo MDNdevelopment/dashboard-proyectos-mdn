@@ -144,7 +144,6 @@ export default function SubscriptionsView({ companyId, canManage = false }) {
     (s) => s.status === 'activa' && s.currency === 'USD' && !isLoyalty(s),
   ).length
   const loyaltyActiveCount = subs.filter((s) => s.status === 'activa' && isLoyalty(s)).length
-  const dueSoon = subs.filter((s) => dueWithin(s, today)).length
   const hasFilters = search || statusFilter || typeFilter || ownerFilter || dueFilter
 
   const cardClass = (on) =>
@@ -377,7 +376,7 @@ export default function SubscriptionsView({ companyId, canManage = false }) {
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           type="button"
           aria-pressed={typeFilter === 'loyalty'}
@@ -398,17 +397,8 @@ export default function SubscriptionsView({ companyId, canManage = false }) {
           onClick={() => setStatusFilter(statusFilter === 'activa' ? '' : 'activa')}
           className={cardClass(statusFilter === 'activa')}
         >
-          <p className={LABEL}>Activas</p>
+          <p className={LABEL}>Suscripciones activas</p>
           <p className="text-[20px] font-bold text-[#111] font-mono mt-1">{activeCount}</p>
-        </button>
-        <button
-          type="button"
-          aria-pressed={dueFilter === '7d'}
-          onClick={() => setDueFilter(dueFilter === '7d' ? '' : '7d')}
-          className={cardClass(dueFilter === '7d')}
-        >
-          <p className={LABEL}>Cobran en 7 días</p>
-          <p className="text-[20px] font-bold text-[#111] font-mono mt-1">{dueSoon}</p>
         </button>
       </div>
 
