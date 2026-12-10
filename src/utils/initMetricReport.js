@@ -101,7 +101,11 @@ export function initMetricReport(
                 const client = it.clienteId != null && lineClientsById.get(it.clienteId)
                 return client ? { ...it, monto: Number(client.monthly_fee) || 0 } : { ...it }
               }),
-            gastosOperativos: (prevReport.finanzas.gastosOperativos ?? []).map((it) => ({ ...it })),
+            // La fecha es del gasto de ese mes: la fila se hereda, pero sin fecha.
+            gastosOperativos: (prevReport.finanzas.gastosOperativos ?? []).map((it) => ({
+              ...it,
+              fecha: null,
+            })),
             sueldos: (prevReport.finanzas.sueldos ?? []).map((it) => ({ ...it })),
             otrosGastos: (prevReport.finanzas.otrosGastos ?? []).map((it) => ({ ...it })),
           }

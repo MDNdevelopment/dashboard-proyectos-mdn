@@ -37,6 +37,7 @@ import {
   buildFinanceTrend,
 } from '../../utils/metricsFinance'
 import SectionTotal from '../common/SectionTotal'
+import DateInput from '../common/DateInput'
 import { MONTHS } from './constants'
 import ClientFichaModal from './ClientFichaModal'
 import EmployeeInfoModal from './EmployeeInfoModal'
@@ -239,7 +240,10 @@ export default function FinanzasView({
     setReport((prev) => {
       const next = structuredClone(prev)
       const item = { id: uid(), descripcion: '', monto: null }
-      if (seccion === 'gastosOperativos') item.clienteId = null
+      if (seccion === 'gastosOperativos') {
+        item.clienteId = null
+        item.fecha = null
+      }
       next.finanzas[seccion].push(item)
       return next
     })
@@ -627,7 +631,10 @@ export default function FinanzasView({
                     ? lineEmployees.find((e) => e.user_id === item.empleadoId)
                     : null
                   return (
-                    <div key={item.id ?? idx} className="flex items-center gap-2">
+                    <div
+                      key={item.id ?? idx}
+                      className={`flex items-center gap-2 ${isFirstGastos ? 'flex-wrap sm:flex-nowrap' : ''}`}
+                    >
                       {isClientRow ? (
                         /* Fila ligada a cliente: avatar + nombre; clickeable hacia ficha técnica */
                         clientObj ? (
@@ -687,9 +694,21 @@ export default function FinanzasView({
                               ))}
                             </select>
                           )}
+                          {isFirstGastos && (
+                            <div className="w-36 flex-none">
+                              <DateInput
+                                ariaLabel="Fecha del gasto"
+                                className="text-[14px]"
+                                value={item.fecha ?? ''}
+                                defaultMonth={`${year}-${String(month).padStart(2, '0')}-01`}
+                                disabled={closed || readOnly}
+                                onChange={(v) => updateItem(sec.key, idx, 'fecha', v || null)}
+                              />
+                            </div>
+                          )}
                           <input
                             type="text"
-                            className="input-base flex-1 min-w-0 text-[14px]"
+                            className={`input-base flex-1 min-w-0 text-[14px] ${isFirstGastos ? 'basis-full sm:basis-0' : ''}`}
                             placeholder="Justificación"
                             value={item.descripcion ?? ''}
                             onChange={(e) =>

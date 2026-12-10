@@ -44,6 +44,8 @@ const YEARS_PER_PAGE = 12
  *   placeholder — string, default "dd/mm/aaaa"
  *   clearable   — bool, default true — muestra botón para vaciar
  *   id          — string, para <label htmlFor>
+ *   defaultMonth — fecha ISO opcional: mes que muestra el calendario al abrir sin valor (default: hoy)
+ *   ariaLabel   — string, nombre accesible cuando no hay <label>
  *   className   — clases adicionales (se agregan a input-base)
  */
 export default function DateInput({
@@ -56,6 +58,8 @@ export default function DateInput({
   placeholder = 'dd/mm/aaaa',
   clearable = true,
   id,
+  defaultMonth,
+  ariaLabel,
   className = '',
 }) {
   const [open, setOpen] = useState(false)
@@ -94,7 +98,7 @@ export default function DateInput({
     const popH = 320
     const top = window.innerHeight - r.bottom < popH + 8 ? r.top - popH - 4 : r.bottom + 4
     setPos({ top, left: r.left, width: Math.max(r.width, 260) })
-    const initial = value ? parseISO(value) : new Date()
+    const initial = value ? parseISO(value) : defaultMonth ? parseISO(defaultMonth) : new Date()
     setViewMonth(initial)
     setPickerView('days')
     setYearsPageStart(Math.floor(getYear(initial) / YEARS_PER_PAGE) * YEARS_PER_PAGE)
@@ -193,6 +197,7 @@ export default function DateInput({
         <input
           ref={triggerRef}
           id={id}
+          aria-label={ariaLabel}
           type="text"
           inputMode="numeric"
           className={`input-base pr-9 ${className}`}

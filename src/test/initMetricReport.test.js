@@ -261,11 +261,16 @@ describe('initMetricReport — ingresos que no se arrastran', () => {
           },
           { id: 'x2', clienteId: null, descripcion: 'Asesoría fija', monto: 80 },
         ],
-        gastosOperativos: [{ id: 'g1', descripcion: 'Manual', monto: 10 }],
+        gastosOperativos: [{ id: 'g1', descripcion: 'Manual', monto: 10, fecha: '2026-06-12' }],
         sueldos: [],
         otrosGastos: [],
       },
     })
+
+  it('hereda el gasto operativo pero sin la fecha del mes anterior', () => {
+    const [gasto] = initMetricReport(prev(), CLIENTS).finanzas.gastosOperativos
+    expect(gasto).toMatchObject({ id: 'g1', descripcion: 'Manual', monto: 10, fecha: null })
+  })
 
   it('no hereda los ingresos marcados «solo este mes»', () => {
     const r = initMetricReport(prev(), CLIENTS)

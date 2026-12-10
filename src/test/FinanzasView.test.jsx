@@ -300,3 +300,44 @@ describe('FinanzasView — ingresos «Solo este mes» y modo solo lectura', () =
     expect(mockUpsertReport).not.toHaveBeenCalled()
   })
 })
+
+describe('FinanzasView — fecha de los gastos operativos', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-08-05T12:00:00'))
+    vi.clearAllMocks()
+    mockLoadPrevReport.mockResolvedValue({ data: null, error: null })
+    mockLoadClients.mockResolvedValue({ data: [], error: null })
+    mockLoadCompanyEmployees.mockResolvedValue({ data: [], error: null })
+    mockUpsertReport.mockResolvedValue({ data: null, error: null })
+    mockLoadRecentReports.mockResolvedValue({ data: [], error: null })
+    const data = makeReportData([])
+    // Gasto guardado antes de que existiera el campo: sin `fecha`.
+    data.finanzas.gastosOperativos = [{ id: 'g1', clienteId: null, descripcion: 'taxi', monto: 10 }]
+    mockLoadReport.mockResolvedValue({ data: { data }, error: null })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('el calendario abre en el mes del reporte y la fecha elegida se guarda sola', async () => {
+    const user = userEvent.setup()
+    renderView({ month: 7 })
+    const fecha = await screen.findByLabelText('Fecha del gasto')
+    expect(fecha).toHaveValue('')
+
+    await user.click(fecha)
+    expect(screen.getByText('julio 2026')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '15' }))
+    expect(fecha).toHaveValue('15/07/2026')
+
+    await waitFor(() => expect(mockUpsertReport).toHaveBeenCalled(), { timeout: 4000 })
+    const [gasto] = mockUpsertReport.mock.calls[0][4].finanzas.gastosOperativos
+    expect(gasto).toMatchObject({ id: 'g1', descripcion: 'taxi', monto: 10, fecha: '2026-07-15' })
+  })
+
+  it('en un reporte cerrado la fecha no se puede cambiar', async () => {
+    renderView({ month: 7, closed: true })
+    expect(await screen.findByLabelText('Fecha del gasto')).toBeDisabled()
+  })
+})

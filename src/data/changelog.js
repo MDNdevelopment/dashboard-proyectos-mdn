@@ -12,6 +12,7 @@ export const CHANGELOG = [
     version: '1.2.0',
     title: 'Mejoras en Campañas y Empresa',
     changes: [
+      'En Reportes → Finanzas, cada gasto operativo tiene ahora su propia casilla de fecha, al lado de la marca: se elige en el calendario (que abre en el mes del reporte) o se escribe, y siempre queda en el mismo formato (día/mes/año). Ya no hace falta ponerla en la justificación. Al pasar al mes siguiente, los gastos se copian sin fecha.',
       'Empresa → Suscripciones ahora se ve más ordenada: arriba está el total mensual de las suscripciones de MDN dividido en partes iguales entre los teams, con el monto que le toca cargar a cada team. Debajo hay dos tablas, «Suscripciones MDN» y «Loyalty», cada una con su total. Las anuales muestran su costo mensual (por ejemplo, $174 ÷ 12). Las suscripciones Loyalty de las marcas van aparte y no entran en el reparto; al crear o editar una suscripción se marcan con el nuevo tipo «Loyalty». Ya no se asigna cada suscripción a una línea o departamento por separado.',
       'En Finanzas → Relación, la tabla de Clientes tiene ahora una casilla ✓ para marcar los que ya pagaron (lo que en la hoja se pinta de verde): la fila se pone verde y abajo se ve cuántos van pagados.',
       'En Finanzas → Relación, al pie de la tabla Clientes ahora se ve cuánto suman los clientes que ya pagaron, además del total facturado, y el contador de pagados ya no sale cortado. Un cliente sin monto no se puede marcar como pagado: primero hay que ponerle el monto, y si se lo borras, se desmarca.',
