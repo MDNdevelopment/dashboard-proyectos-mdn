@@ -6,8 +6,8 @@ import {
 } from '../../utils/audiovisual'
 
 // `DOW` (letra) se conserva para el tooltip de cada día; `DIA` es lo que se lee en pantalla.
-const DOW = ['L', 'M', 'X', 'J', 'V', 'S']
-const DIA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+const DOW = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+const DIA = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
 /** «14:00» → «2:00 PM», para rotular cada bloque como «2:00 PM - 4:00 PM». */
 const hora12 = (hhmm) => {
