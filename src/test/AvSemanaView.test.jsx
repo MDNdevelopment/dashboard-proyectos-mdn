@@ -2,7 +2,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import AvSemanaView from '../components/pautas/AvSemanaView'
 
-// Hoy = miércoles 7 de octubre de 2026 → semana lun 5 – sáb 10.
+// Hoy = miércoles 7 de octubre de 2026 → semana lun 5 – dom 11.
 const TODAY = new Date(2026, 9, 7)
 
 const users = new Map([
@@ -124,10 +124,10 @@ const clientsById = new Map([['c1', { id: 'c1', name: 'Smashack' }]])
 const grid = () => screen.getByTestId('semana-grid')
 
 describe('AvSemanaView — cabecera y navegación', () => {
-  it('arranca en la semana de hoy (lun 5 – sáb 10) y marca el día de hoy', () => {
+  it('arranca en la semana de hoy (lun 5 – dom 11) y marca el día de hoy', () => {
     setup()
     expect(
-      screen.getByRole('heading', { name: /Esta semana · 5 oct – 10 oct/ }),
+      screen.getByRole('heading', { name: /Esta semana · 5 oct – 11 oct/ }),
     ).toBeInTheDocument()
     expect(within(grid()).getByLabelText('Mié 7')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument()

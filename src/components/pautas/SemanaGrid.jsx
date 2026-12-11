@@ -1,13 +1,13 @@
 import PautaCard from './PautaCard'
 import { parseISODate } from '../../utils/audiovisual'
 
-const DOW = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+const DOW = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
-/** Seis columnas (lun–sáb) con las tarjetas de cada día. */
+/** Siete columnas (lun–dom) con las tarjetas de cada día. */
 export default function SemanaGrid({ days, byDay, piezasByPauta, usersById, today, onPautaClick }) {
   return (
     <div
-      className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2"
+      className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-2"
       data-testid="semana-grid"
       data-tour="semana-grid"
     >

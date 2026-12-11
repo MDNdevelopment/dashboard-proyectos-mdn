@@ -1918,14 +1918,14 @@ function diffDays(fromIso, toIso) {
   return Math.round((parseISODate(toIso) - parseISODate(fromIso)) / 86400000)
 }
 
-/** Semana laboral (lunes a sábado) que contiene `date` (Date o 'YYYY-MM-DD'). */
+/** Semana (lunes a domingo) que contiene `date` (Date o 'YYYY-MM-DD'). */
 export function weekRange(date) {
   const d = typeof date === 'string' ? parseISODate(date) : startOfDay(date)
   const dow = (d.getDay() + 6) % 7 // lunes = 0
   d.setDate(d.getDate() - dow)
   const start = isoDateKey(d)
-  const days = Array.from({ length: 6 }, (_, i) => addDays(start, i))
-  return { start, end: days[5], days }
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
+  return { start, end: days[6], days }
 }
 
 /** Pautas activas (no borradas) con fecha dentro del rango de la semana. */
@@ -2428,7 +2428,7 @@ function isoMonth(iso) {
 }
 
 /**
- * Pautas por semana de una persona en un mes: semanas lunes–sábado que tocan el mes, con
+ * Pautas por semana de una persona en un mes: semanas lunes–domingo que tocan el mes, con
  * SALIDAS distintas confirmadas (programada/realizada) según `pauta_date` — las cuentas de un
  * grupo grabadas en una sola salida comparten `sesion_id` y cuentan una vez (`sesionKey`).
  * `capturo`: está en `recurso_ids` o en el reparto de grabación; `edito`: tiene un lote no
