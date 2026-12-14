@@ -28,6 +28,7 @@ import MonitorUsoPage from './pages/MonitorUsoPage.jsx'
 import ReunionesPage from './pages/ReunionesPage.jsx'
 import LeadsPage from './pages/LeadsPage.jsx'
 import FinanzasPage from './pages/FinanzasPage.jsx'
+import MiPerfilPage from './pages/MiPerfilPage'
 
 /** Enlaces guardados a tabs de Finanzas que ya no existen: van al Dashboard, conservando ?mes. */
 function FinanzasRedirect() {
@@ -52,6 +53,9 @@ createRoot(document.getElementById('root')).render(
           >
             {/* Inicio */}
             <Route index element={<HomePage />} />
+
+            {/* Mi perfil: lo ve cualquier persona con sesión (sin RequireModule) */}
+            <Route path="/mi-perfil" element={<MiPerfilPage />} />
 
             {/* Soporte Técnico */}
             <Route

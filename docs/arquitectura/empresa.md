@@ -56,7 +56,7 @@ Administración organizacional: departamentos, cargos, empleados, vacaciones, pe
 - Asignar `access_level`/`admin` a otro empleado: solo admin (toggle y selector ocultos en `EmployeeModal`/`NewEmployeeDialog`). `create-employee.js`/`archive-employee.js` usan `requireCapability(event, 'empresa.empleados.manage')` (no `requireAdmin`) con clamp server-side de `admin`/`access_level` si el caller no es admin.
   - `empresa.equipos` (ver, `min_level 3`) / `empresa.equipos.manage` (agregar, editar, eliminar; `min_level 4`): admin siempre pasa.
   - `empresa.suscripciones` / `empresa.suscripciones.manage`: ver / agregar, editar y eliminar suscripciones; mismas reglas que `finanzas` (nivel ≥ 4 o departamento Administración).
-- RLS `vacations`: SELECT/INSERT/UPDATE/DELETE exigen `user_can('empresa.vacaciones.manage')`.
+- RLS `vacations`: SELECT/INSERT/UPDATE/DELETE exigen `user_can('empresa.vacaciones.manage')`. Además, cada persona lee **sus propias** filas (`vacations_read_own`, `user_id = auth.uid()`) para Mi perfil (`perfil.md`); lo mismo en `employee_permissions` (`employee_permissions_read_own`).
 - `users` select de `loadAll` usa columnas explícitas (no `*`); `monthly_salary` solo se pide si `canSeeLevels`.
 - Ficha de empleado: nivel 1-2 solo la propia; nivel ≥3/admin todas (`canViewEmployeeFicha`). Si se monta igual `EmployeeFichaContent`, muestra aviso en vez de datos.
 - Finanzas en ficha de línea: solo nivel 4/admin (`isFinancePrivileged`).

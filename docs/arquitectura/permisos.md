@@ -14,6 +14,7 @@ Sistema único de **capability keys**, config-driven, gestionable por cualquier 
 **Paridad JS ↔ SQL (fuente única de verdad):**
 - JS: `can(capabilityKey)` en `AuthContext` (carga todas las filas de `module_permissions` al login).
 - SQL: `public.user_can(p_capability_key text) returns boolean` (`security definer`), usada en RLS. Versión activa en prod: la de `20260708000000_user_can_deny.sql` (con `deny`, aplicada con otro version id).
+- Lectura **propia** (Mi perfil, `perfil.md`): `vacations` y `employee_permissions` tienen además una policy SELECT `user_id = auth.uid()` (sin capability) que se suma a la de RRHH.
 - Permisos por **alcance** (dependen de la fila, no del perfil) no son capability: `public.user_leads_line(uuid)` y `public.user_leads_av_pauta(uuid)` (`security definer`, leen `metric_line_members.is_lead`) = "soy la jefa de esta línea"; usados en policies de Pautas.
 - Tests: si `useAuth()` no trae `can`, las páginas usan `can = () => true`; los tests de nivel inyectan su `can` en el mock.
 - **`department_id = 0`** = rol IT para sub-features de Tickets (no es capability).

@@ -846,6 +846,25 @@ function Sidebar() {
           <div className="absolute bottom-full left-4 right-4 mb-2 bg-white border border-[#e0ddd4] rounded-xl shadow-lg overflow-hidden">
             {/* En modo "Ver como" el user_id del perfil es el del suplantado: la escritura
                 está bloqueada de todos modos, pero ofrecer el botón solo confunde. */}
+            <Link
+              to="/mi-perfil"
+              onClick={() => setMenuOpen(false)}
+              className="w-full flex items-center gap-2.5 px-4 py-3 text-[15px] font-medium text-[#444] hover:bg-[#f5f3eb] hover:text-[#111] transition-colors text-left"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              >
+                <rect x="2" y="2.5" width="12" height="11" rx="2" />
+                <circle cx="8" cy="7" r="2" />
+                <path d="M4.5 12c.6-1.6 1.9-2.4 3.5-2.4s2.9.8 3.5 2.4" strokeLinecap="round" />
+              </svg>
+              Mi perfil
+            </Link>
             <button
               hidden={isViewingAs}
               onClick={() => {
