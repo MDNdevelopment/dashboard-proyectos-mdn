@@ -9,7 +9,6 @@
 | Que Claude tome mis tareas de MAPPI y las resuelva solo | `/tareas-mappi`                      |
 | Ver qué haría con mis tareas, sin tocar nada            | `/tareas-mappi simular`              |
 | Marcar como Terminado lo que ya mergeé                  | `/tareas-mappi cerrar`               |
-| Publicar una versión del changelog                      | "haz un release" (skill `changelog`) |
 
 Ya no hace falta abrir un chat nuevo en plan mode para cada feature. `/feature` hace el plan, te
 lo muestra para que lo apruebes y después implementa, revisa y abre el PR.
@@ -21,7 +20,7 @@ MAPPI (MCP)        →  tus tareas "Pendiente" cuya descripción menciona MAPPI
 planificador ×N    →  spec por tarea (listo / necesita info / riesgo alto / descartar)
 implementador ×N   →  cada una en su worktree y rama, con tests, lint y build
 revisor ×N         →  revisión del diff; hasta 2 rondas de corrección
-integración        →  rama lote/AAAAMMDD-HHMM + changelog + suite completa + build
+integración        →  rama lote/AAAAMMDD-HHMM + suite completa + build
 PR                 →  un solo PR con todo el lote (etiqueta mappi-lote)
 MAPPI (MCP)        →  comentario con el link del PR + estado "En proceso"
                       o preguntas a quien pidió la tarea, si era ambigua

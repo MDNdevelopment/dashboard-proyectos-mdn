@@ -36,11 +36,10 @@ Finanzas, Reuniones, Ads, Leads, Evaluaciones, Tickets, Asistente IA, MCP y otro
 
 ## Reglas de desarrollo
 
-- **"Terminado"** significa que se cumplen las cuatro cosas:
+- **"Terminado"** significa que se cumplen las tres cosas:
   1. Tests nuevos o actualizados, y `npm test` en verde.
   2. `npm run build` OK si tocaste UI.
   3. Doc del módulo actualizado si cambiaste rutas, tablas, columnas, permisos o relaciones.
-  4. Ítem en el changelog (skill `changelog`).
 - **Nunca** modifiques un test solo para que pase. Busca la causa en el código. Si no la
   resuelves, detente y pregunta.
 - **Base de datos:**
@@ -68,7 +67,17 @@ Finanzas, Reuniones, Ads, Leads, Evaluaciones, Tickets, Asistente IA, MCP y otro
 - Agentes disponibles en `.claude/agents/`:
   - `implementador`: implementa un cambio en su worktree.
   - `revisor`: revisa un diff antes del PR, en solo lectura.
-- Los agentes que corren en paralelo **no editan** `src/data/changelog.js` ni los docs
+## Publicar ("ok pushea")
+
+- **Todo PR que yo abra** (por `/pushea`, `/feature`, `/cambios` o `/tareas-mappi`) se une solo con
+  auto-merge cuando el CI esté verde. Juan ya no aprueba PRs a mano. "ok pushea" (o `/pushea`) es
+  pedirme que suba el trabajo pendiente. El detalle está en `.claude/commands/pushea.md`.
+- Los PR que tocan **permisos o RLS** no se unen solos: piden su OK explícito y la etiqueta
+  `permisos-aprobados` (check `guard-permisos`).
+- Las migraciones SQL se unen con el PR pero **no se aplican a producción** sin su confirmación.
+- Nunca `--admin`, force push ni push directo a `main`.
+
+- Los agentes que corren en paralelo **no editan** los docs
   compartidos (`datos.md`, `permisos.md`, `interconexiones.md`). Devuelven ese texto en su
   resultado y el orquestador lo integra al final. Así se evitan conflictos entre ramas.
 
