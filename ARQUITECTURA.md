@@ -39,6 +39,7 @@ src/main.jsx          ← BrowserRouter + <Routes> (definición completa de ruta
 | Módulo | Doc | Rutas | Código principal |
 |---|---|---|---|
 | Autenticación | `autenticacion.md` | `/login`, `/forgot-password`, `/reset-password` | `src/context/AuthContext.jsx`, `src/pages/LoginPage.jsx` |
+| Mi perfil | `perfil.md` | `/mi-perfil` | `src/pages/MiPerfilPage.jsx`, `src/components/perfil/` |
 | Inicio (Home) | `home.md` | `/` | `src/pages/HomePage.jsx`, `src/components/home/` |
 | Proyectos | `proyectos.md` | `/proyectos` | `src/components/AppLayout.jsx`, `Dashboard.jsx`, `ProjectCard.jsx`, `ProjectModal.jsx` |
 | Tareas | `tareas.md` | `/tareas` | `src/pages/TareasPage.jsx`, `src/components/tareas/` |

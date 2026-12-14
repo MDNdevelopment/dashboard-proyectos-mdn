@@ -4,8 +4,7 @@ import { supabase } from '../supabase'
 import MDNLogo from '../components/MDNLogo'
 import { parseRecoveryParams } from '../utils/parseRecoveryParams'
 import { needsPasswordSetup } from '../utils/needsPasswordSetup'
-
-const MIN_PASSWORD_LENGTH = 8
+import { MIN_PASSWORD_LENGTH } from '../lib/passwordRules'
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate()
