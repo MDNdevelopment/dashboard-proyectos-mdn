@@ -23,8 +23,8 @@ Pedido: `$ARGUMENTS`
    corrección y vuelve a revisar, con un máximo de 2 rondas. Si sigue bloqueado, muestra los
    hallazgos y pregunta cómo seguir.
 5. **Cerrar la rama.** En el worktree de la rama:
-   - Agrega el ítem de changelog (skill `changelog`) y los `docs_compartidos`.
-   - Haz commit `chore: changelog`.
+   - Agrega los `docs_compartidos`.
+   - Haz commit `chore: docs`.
    - Corre una vez `npm test` y `npm run build`.
 6. **PR.** `git push -u origin <rama>` y `gh pr create --base main`. El cuerpo lleva:
    - Qué cambia.

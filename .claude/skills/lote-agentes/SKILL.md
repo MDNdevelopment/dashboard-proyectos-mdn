@@ -73,10 +73,8 @@ Si hay conflicto:
 
 Después:
 
-- Agrega los ítems `changelog` de todos los cambios integrados a `CHANGELOG[0].changes` (skill
-  `changelog`).
 - Agrega los `docs_compartidos` al doc que corresponda.
-- Commit: `chore: changelog y docs del lote`.
+- Commit: `chore: docs del lote`.
 
 ## Fase 5: verificar el lote completo
 

@@ -11,8 +11,8 @@ también para `/feature`, `/cambios` y `/tareas-mappi`. Cuando diga "ok pushea",
 ## 1. Antes de subir
 - `git status` y rama actual. Si estás en `main`, crea una rama `feat/…`, `fix/…`, `chore/…` o
   `docs/…` según el cambio. Nunca hagas push a `main`.
-- Revisa la definición de "Terminado" de `CLAUDE.md` (tests, build si tocó UI, doc del módulo,
-  changelog). Si falta algo, dilo y detente.
+- Revisa la definición de "Terminado" de `CLAUDE.md` (tests, build si tocó UI, doc del módulo).
+  Si falta algo, dilo y detente.
 - **Migraciones SQL:** el merge NO las aplica a producción. Avisa a Juan que quedan pendientes y
   no las apliques sin su confirmación explícita.
 
