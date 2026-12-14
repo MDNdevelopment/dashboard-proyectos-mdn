@@ -3,8 +3,10 @@ description: Sube el trabajo actual: rama, PR y merge cuando el CI esté verde. 
 argument-hint: [nota opcional para el PR]
 ---
 
-Juan autorizó este flujo para no entrar a GitHub a aprobar PRs. Cuando diga "ok pushea",
-"pushea" o "súbelo", ejecuta esto de punta a punta. $ARGUMENTS
+Juan autorizó este flujo para no entrar a GitHub a aprobar PRs. Aplica **a todo PR que abras**, no
+solo cuando diga "ok pushea": los pasos 2 y 4 (OK de permisos/RLS y merge con CI verde) valen
+también para `/feature`, `/cambios` y `/tareas-mappi`. Cuando diga "ok pushea", "pushea" o
+"súbelo", ejecuta además todo desde el paso 1 con el trabajo pendiente. $ARGUMENTS
 
 ## 1. Antes de subir
 - `git status` y rama actual. Si estás en `main`, crea una rama `feat/…`, `fix/…`, `chore/…` o

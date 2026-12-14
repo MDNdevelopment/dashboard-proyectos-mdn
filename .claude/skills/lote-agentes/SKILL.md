@@ -104,7 +104,9 @@ gh pr create --base main --head "$LOTE" --label mappi-lote --title "<título>" -
   - Al final, el marcador `<!-- mappi-tasks: id1,id2 -->` con los ids de tareas MAPPI incluidas
     (si aplica).
 
-**Nunca** mergees el PR, nunca hagas push a `main` y nunca apliques migraciones.
+Después de abrir el PR, únelo con el paso 4 de `.claude/commands/pushea.md` (auto-merge cuando el CI
+pase; si el lote toca permisos o RLS, pide primero el OK de Juan y no lo unas sin su etiqueta).
+**Nunca** hagas push a `main` y nunca apliques migraciones.
 
 ## Fase 7: limpiar y reportar
 

@@ -32,6 +32,7 @@ Pedido: `$ARGUMENTS`
    - Pruebas manuales sugeridas.
    - Migraciones no aplicadas, si hay.
 
-   Nunca mergees el PR ni apliques migraciones.
+   Después del PR, une con el paso 4 de `.claude/commands/pushea.md` (auto-merge cuando el CI
+   pase; si toca permisos o RLS, pide primero el OK de Juan). Nunca apliques migraciones.
 
-7. **Reportar.** Link del PR, resumen en 3 líneas y migraciones pendientes, si las hay.
+7. **Reportar.** Link del PR, estado del merge, resumen en 3 líneas y migraciones pendientes, si las hay.

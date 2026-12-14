@@ -70,9 +70,9 @@ Finanzas, Reuniones, Ads, Leads, Evaluaciones, Tickets, Asistente IA, MCP y otro
   - `revisor`: revisa un diff antes del PR, en solo lectura.
 ## Publicar ("ok pushea")
 
-- Cuando Juan dice **"ok pushea"** (o `/pushea`), subo el trabajo de punta a punta: rama, PR y merge
-  automático cuando el CI esté verde. Juan ya no aprueba PRs a mano. El detalle está en
-  `.claude/commands/pushea.md`.
+- **Todo PR que yo abra** (por `/pushea`, `/feature`, `/cambios` o `/tareas-mappi`) se une solo con
+  auto-merge cuando el CI esté verde. Juan ya no aprueba PRs a mano. "ok pushea" (o `/pushea`) es
+  pedirme que suba el trabajo pendiente. El detalle está en `.claude/commands/pushea.md`.
 - Los PR que tocan **permisos o RLS** no se unen solos: piden su OK explícito y la etiqueta
   `permisos-aprobados` (check `guard-permisos`).
 - Las migraciones SQL se unen con el PR pero **no se aplican a producción** sin su confirmación.
