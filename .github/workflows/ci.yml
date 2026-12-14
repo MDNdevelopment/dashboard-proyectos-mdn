@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Mínimo privilegio para el token de los jobs.
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest

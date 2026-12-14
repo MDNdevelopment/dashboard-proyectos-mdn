@@ -1,0 +1,54 @@
+name: Guard permisos y RLS
+
+# Un PR que toca permisos, capabilities o políticas RLS NO se une solo aunque pase el CI:
+# necesita la etiqueta `permisos-aprobados`, que se pone después del OK explícito de Juan.
+# Mantener la lista de archivos alineada con docs/arquitectura/permisos.md.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  guard-permisos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detectar cambios de permisos o RLS
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          set -euo pipefail
+          files=$(git diff --name-only "$BASE"..."$HEAD")
+          hits=""
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            case "$f" in
+              src/lib/permissions.js|src/config/modules.js|docs/arquitectura/permisos.md|netlify/functions/_lib/auth.js|netlify/functions/_lib/requireAdmin.js|netlify/functions/_lib/requireCapability.js|netlify/functions/_lib/requireUser.js)
+                hits="$hits$f"$'\n' ;;
+              supabase/migrations/*.sql)
+                if [ -f "$f" ] && grep -qiE 'create policy|alter policy|drop policy|row level security|user_can|module_permissions|security definer' "$f"; then
+                  hits="$hits$f"$'\n'
+                fi ;;
+            esac
+          done <<< "$files"
+
+          if [ -z "$hits" ]; then
+            echo "Sin cambios de permisos ni RLS."
+            exit 0
+          fi
+
+          echo "Este PR toca permisos o RLS:"
+          printf '%s' "$hits"
+
+          if echo "$LABELS" | grep -q '"permisos-aprobados"'; then
+            echo "Etiqueta permisos-aprobados presente: OK."
+            exit 0
+          fi
+          echo "::error::Este PR toca permisos o RLS y necesita la etiqueta 'permisos-aprobados' (se pone tras el OK de Juan)."
+          exit 1

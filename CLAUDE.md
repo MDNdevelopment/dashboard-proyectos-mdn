@@ -68,6 +68,16 @@ Finanzas, Reuniones, Ads, Leads, Evaluaciones, Tickets, Asistente IA, MCP y otro
 - Agentes disponibles en `.claude/agents/`:
   - `implementador`: implementa un cambio en su worktree.
   - `revisor`: revisa un diff antes del PR, en solo lectura.
+## Publicar ("ok pushea")
+
+- Cuando Juan dice **"ok pushea"** (o `/pushea`), subo el trabajo de punta a punta: rama, PR y merge
+  automático cuando el CI esté verde. Juan ya no aprueba PRs a mano. El detalle está en
+  `.claude/commands/pushea.md`.
+- Los PR que tocan **permisos o RLS** no se unen solos: piden su OK explícito y la etiqueta
+  `permisos-aprobados` (check `guard-permisos`).
+- Las migraciones SQL se unen con el PR pero **no se aplican a producción** sin su confirmación.
+- Nunca `--admin`, force push ni push directo a `main`.
+
 - Los agentes que corren en paralelo **no editan** `src/data/changelog.js` ni los docs
   compartidos (`datos.md`, `permisos.md`, `interconexiones.md`). Devuelven ese texto en su
   resultado y el orquestador lo integra al final. Así se evitan conflictos entre ramas.
