@@ -10,6 +10,8 @@
   ignore = "exit 0"
 
 [build.environment]
+  # Vite 7 exige Node >= 20.19; se fija aquí para no depender del valor por defecto de Netlify.
+  NODE_VERSION = "22"
   # El seed histórico de agosto (ya deprecado, ver ARQUITECTURA.md §2.15
   # "Periodo de referencia") tiene hardcodeado el company_id de MDN Publicidad.
   # Ese mismo valor quedó configurado como la env var MCP_COMPANY_ID, así que
