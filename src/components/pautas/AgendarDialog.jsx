@@ -9,6 +9,7 @@ import {
   salidasVinculables,
   formatDayShort,
   formatTime12,
+  horasPautaLabel,
   pautaErrorMessage,
 } from '../../utils/audiovisual'
 
@@ -92,10 +93,7 @@ export default function AgendarDialog({
   if (missingStudioTime) blockers.push('el estudio necesita hora de salida')
   if (estudio.blocking.length > 0) blockers.push('el estudio está ocupado a esa hora')
   recursos.blocking.forEach((b) => {
-    const range =
-      b.pauta.salida || b.pauta.llegada
-        ? `${formatTime12(b.pauta.salida) || '—'} – ${formatTime12(b.pauta.llegada) || '—'}`
-        : 'sin horario'
+    const range = horasPautaLabel(b.pauta) || 'sin horario'
     blockers.push(
       `${b.name} ya está en la pauta de ${b.pauta.client_name || 'otro cliente'} (${range})`,
     )

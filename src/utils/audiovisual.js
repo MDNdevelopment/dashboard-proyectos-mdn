@@ -177,6 +177,19 @@ export function formatTime12(value) {
   return `${pad(h)}:${pad(m)} ${ap}`
 }
 
+/**
+ * 'Salida 08:00 A.M. · Pauta 09:00 A.M.' (solo las horas que existan; '' si no hay ninguna).
+ * `llegada` es la hora de pauta: a la que debe llegar el equipo al lugar.
+ */
+export function horasPautaLabel(pauta) {
+  return [
+    pauta?.salida && `Salida ${formatTime12(pauta.salida)}`,
+    pauta?.llegada && `Pauta ${formatTime12(pauta.llegada)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 /** 'jue 17 jul' */
 export function formatDayShort(dateStr) {
   const d = parseISODate(dateStr)

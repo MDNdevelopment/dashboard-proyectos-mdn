@@ -41,6 +41,7 @@ import {
   timeRangesOverlap,
   assumedEnd,
   horaPautaNoPosterior,
+  horasPautaLabel,
   resourceConflicts,
   salidasVinculables,
   hermanasDeSalida,
@@ -2081,5 +2082,21 @@ describe('horaPautaNoPosterior', () => {
     expect(horaPautaNoPosterior(null, '09:00')).toBe(false)
     expect(horaPautaNoPosterior('09:00', null)).toBe(false)
     expect(horaPautaNoPosterior(null, null)).toBe(false)
+  })
+})
+
+describe('horasPautaLabel', () => {
+  it('nombra salida y hora de pauta', () => {
+    expect(horasPautaLabel({ salida: '08:00:00', llegada: '09:30:00' })).toBe(
+      'Salida 08:00 A.M. · Pauta 09:30 A.M.',
+    )
+  })
+  it('muestra solo la que exista', () => {
+    expect(horasPautaLabel({ salida: '13:00:00', llegada: null })).toBe('Salida 01:00 P.M.')
+    expect(horasPautaLabel({ salida: null, llegada: '09:00' })).toBe('Pauta 09:00 A.M.')
+  })
+  it('devuelve vacío sin horas', () => {
+    expect(horasPautaLabel({ salida: null, llegada: null })).toBe('')
+    expect(horasPautaLabel(null)).toBe('')
   })
 })
