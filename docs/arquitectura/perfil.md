@@ -4,7 +4,7 @@
 Página personal (`/mi-perfil`) visible para cualquier persona con sesión: sus deberes según el cargo, su línea y marcas, sus vacaciones y permisos RRHH del año, sus datos, y cambio de foto y de contraseña. Todo se deriva de tablas existentes; no hay captura manual propia.
 
 ## Rutas y archivos
-- **Ruta:** `/mi-perfil` bajo `ProtectedRoute` + `AppLayout`, **sin** `RequireModule`. Acceso desde el menú del usuario en `Sidebar.jsx` ("Mi perfil", sobre "Cambiar foto").
+- **Ruta:** `/mi-perfil` bajo `ProtectedRoute` + `AppLayout`, **sin** `RequireModule`. Acceso desde el menú del usuario (tres puntos del Sidebar, `Sidebar.jsx`), opción "Mi perfil". La foto de perfil se cambia solo desde esta página; el menú del Sidebar no tiene esa opción.
 - **Página:** `src/pages/MiPerfilPage.jsx` (query propia del perfil con columnas explícitas; `AuthContext` no trae teléfono, fechas ni funciones del cargo).
 - **Diseño:** una vista simple de dos columnas (`PerfilPagina.jsx`). Izquierda (fija al hacer scroll): foto con aro del color de la línea, nombre, cargo, departamento, línea, datos de contacto (correo, teléfono, cumpleaños e ingreso; solo lectura) y los botones de cuenta. Derecha: un panel con dos pestañas: **Mi trabajo** (deberes, marcas por rol con logo o iniciales, equipo con la jefa primero) y **Vacaciones y permisos** (próxima vacación + lista del año, y permisos del año).
 - **Piezas comunes (`src/components/perfil/`):** `FotoPerfil` · `CuentaAcciones` (cambiar foto con `AvatarUpload` oculto + diálogo de contraseña con `CambiarClaveForm`; no se renderiza en "Ver como") · `EstadoVacacion` · `constantesPerfil.js`.
