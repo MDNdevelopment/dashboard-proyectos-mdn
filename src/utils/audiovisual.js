@@ -502,6 +502,16 @@ function hhmm(value) {
 }
 
 /**
+ * `llegada` es la HORA DE PAUTA: la hora a la que debe llegar el equipo al lugar. `true` si hay
+ * salida y hora de pauta y la hora de pauta no es posterior a la salida (el equipo no puede
+ * llegar antes ni a la misma hora en que sale: suele ser la hora de la pauta escrita como salida).
+ */
+export function horaPautaNoPosterior(salida, llegada) {
+  if (!salida || !llegada) return false
+  return hhmm(llegada) <= hhmm(salida)
+}
+
+/**
  * Fin asumido de una pauta sin `llegada`: `salida` + ASSUMED_DURATION_HOURS, topado al
  * final del día (una pauta no se derrama al día siguiente a efectos de disponibilidad).
  * @param {string|null} salida  'HH:MM' o 'HH:MM:SS'
@@ -2503,7 +2513,7 @@ function pautaLine(pauta, usersById) {
   if (attendees.length) head += ` ASISTE ${attendees.join(', ').toUpperCase()}`
   const times =
     pauta.salida || pauta.llegada
-      ? `⏱️ SALIDA: ${formatTime12(pauta.salida) || '—'} / LLEGADA: ${formatTime12(pauta.llegada) || '—'}`
+      ? `⏱️ SALIDA: ${formatTime12(pauta.salida) || '—'} / PAUTA: ${formatTime12(pauta.llegada) || '—'}`
       : '⏱️ POR DEFINIR'
   const place = `📍 ${(pauta.place || 'POR DEFINIR').toUpperCase()}`
   return `${head}\n${times}\n${place}`

@@ -171,10 +171,10 @@ describe('AgendarDialog — reagendar', () => {
   })
 
   it('al reagendar valida los recursos que ya tiene contra la nueva hora', () => {
-    // Rafa (recurso de prog) choca con `otra` si prog se mueve a las 10:00 con llegada 10:30.
+    // Rafa (recurso de prog) choca con `otra` si prog se mueve a las 10:00 con hora de pauta 10:30.
     setup({ mode: 'reagendar', pauta: { ...prog, salida: '13:00:00' }, pautas: [prog, otra] })
     fireEvent.change(screen.getByLabelText(/^Salida/), { target: { value: '10:00' } })
-    fireEvent.change(screen.getByLabelText('Llegada'), { target: { value: '10:30' } })
+    fireEvent.change(screen.getByLabelText('Hora de pauta'), { target: { value: '10:30' } })
     expect(screen.getByText(/Rafa Cam ya está en la pauta de Alpitech/)).toBeInTheDocument()
     expect(submit()).toBeDisabled()
   })

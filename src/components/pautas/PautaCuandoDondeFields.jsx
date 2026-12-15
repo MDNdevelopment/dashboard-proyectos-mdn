@@ -4,7 +4,7 @@ import { LUGAR_TIPOS, LUGAR_LABELS } from '../../utils/audiovisual'
 
 /**
  * Bloque "Cuándo y dónde" compartido por el formulario de solicitud, Agendar y Reagendar:
- * fecha, hora de salida/llegada y tipo de lugar (Estudio MDN con disponibilidad en vivo, o
+ * fecha, hora de salida y hora de pauta (columna `llegada`) y tipo de lugar (Estudio MDN con disponibilidad en vivo, o
  * locación con texto libre). Controlado: `value` trae los campos y `onChange(field, v)`.
  */
 export default function PautaCuandoDondeFields({
@@ -51,7 +51,7 @@ export default function PautaCuandoDondeFields({
             htmlFor="pauta-llegada"
             className="block text-[11px] font-mono uppercase tracking-wide text-[#999] mb-1"
           >
-            Llegada
+            Hora de pauta
           </label>
           <input
             id="pauta-llegada"
@@ -62,6 +62,10 @@ export default function PautaCuandoDondeFields({
           />
         </div>
       </div>
+      <p className="text-[11.5px] text-[#999] -mt-1">
+        Salida: cuando sale el equipo de MDN. Hora de pauta: a qué hora debe llegar el equipo al
+        lugar.
+      </p>
 
       <div>
         <span className="block text-[11px] font-mono uppercase tracking-wide text-[#999] mb-1">

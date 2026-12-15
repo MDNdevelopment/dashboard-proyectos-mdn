@@ -40,6 +40,7 @@ import {
   externalUsersForRole,
   timeRangesOverlap,
   assumedEnd,
+  horaPautaNoPosterior,
   resourceConflicts,
   salidasVinculables,
   hermanasDeSalida,
@@ -1310,6 +1311,25 @@ describe('generateAgendaText', () => {
     expect(text).toContain('TOTAL DE PAUTAS: 1')
   })
 
+  it('muestra salida y hora de pauta (columna llegada) con esos nombres', () => {
+    const pautas = [
+      pauta({
+        id: 'p1',
+        line_id: 'l1',
+        status: 'programada',
+        client_name: 'Turbo Pre',
+        pauta_date: '2026-07-17',
+        salida: '08:00:00',
+        llegada: '09:00:00',
+        formats: ['V'],
+        recurso_ids: ['u1'],
+      }),
+    ]
+    const text = generateAgendaText(pautas, lines, usersById, TODAY)
+    expect(text).toContain('SALIDA: 08:00 A.M. / PAUTA: 09:00 A.M.')
+    expect(text).not.toContain('LLEGADA')
+  })
+
   it('lista las pautas sin fecha en la sección "por agendar"', () => {
     const pautas = [
       pauta({ id: 'p1', line_id: 'l1', status: 'programada', client_name: 'Agrolago' }),
@@ -2045,5 +2065,21 @@ describe('muestraPendientesPrevios', () => {
   it('aparece desde el mes siguiente al corte, también al cruzar el año', () => {
     expect(muestraPendientesPrevios(2026, 12)).toBe(true)
     expect(muestraPendientesPrevios(2027, 1)).toBe(true)
+  })
+})
+
+describe('horaPautaNoPosterior', () => {
+  it('detecta una hora de pauta igual o anterior a la salida', () => {
+    expect(horaPautaNoPosterior('09:00', '09:00')).toBe(true)
+    expect(horaPautaNoPosterior('09:00:00', '08:30')).toBe(true)
+  })
+  it('acepta una hora de pauta posterior a la salida', () => {
+    expect(horaPautaNoPosterior('08:00', '09:00')).toBe(false)
+    expect(horaPautaNoPosterior('08:00:00', '09:00:00')).toBe(false)
+  })
+  it('no valida si falta alguna de las dos', () => {
+    expect(horaPautaNoPosterior(null, '09:00')).toBe(false)
+    expect(horaPautaNoPosterior('09:00', null)).toBe(false)
+    expect(horaPautaNoPosterior(null, null)).toBe(false)
   })
 })

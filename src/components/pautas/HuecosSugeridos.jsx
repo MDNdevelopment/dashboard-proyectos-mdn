@@ -94,7 +94,9 @@ export default function HuecosSugeridos({
       {date && (
         <div>
           <span className="block text-[11px] font-mono uppercase tracking-wide text-[#999] mb-1.5">
-            ¿A qué hora{lugarTipo === 'estudio' ? ' sale al estudio' : ' salen'}?
+            {lugarTipo === 'estudio'
+              ? '¿A qué hora sale al estudio?'
+              : '¿A qué hora sale el equipo?'}
           </span>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Horas sugeridas">
             {huecos.map((h) => {
