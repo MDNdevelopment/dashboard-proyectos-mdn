@@ -43,6 +43,24 @@ export async function fetchVacationsByYear(userIds, year) {
 }
 
 /**
+ * Todas las vacaciones no rechazadas de UNA persona, de todos los años, ordenadas por inicio.
+ * Las usa Mi perfil para poder navegar por año (p. ej. ver en diciembre las vacaciones ya
+ * asignadas para enero del año siguiente). La RLS `vacations_read_own` permite que cada
+ * persona lea solo sus propias filas.
+ */
+export async function fetchVacationsForUser(userId) {
+  if (!userId) return []
+  const { data, error } = await supabase
+    .from('vacations')
+    .select('id, user_id, start_date, end_date, status')
+    .eq('user_id', userId)
+    .not('status', 'in', `(${EXCLUDED_VACATION_STATUSES.join(',')})`)
+    .order('start_date')
+  if (error) throw error
+  return data ?? []
+}
+
+/**
  * user_ids de la empresa que HOY están de vacaciones, vía el RPC
  * `users_on_vacation_today` (migración `20260929120000`). Se usa el RPC y no un select
  * sobre `vacations` porque esa tabla tiene el SELECT restringido a

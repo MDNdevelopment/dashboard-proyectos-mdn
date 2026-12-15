@@ -225,7 +225,7 @@ describe('AvDatosView — videos vs fotos y panel de persona', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Ver detalle de Diego' })[0])
     const panel = within(screen.getByRole('dialog', { name: 'Diego' }))
     expect(panel.getByText('Totales del mes')).toBeInTheDocument()
-    expect(panel.getByLabelText('Semana 5/10 a 10/10')).toHaveTextContent('1')
+    expect(panel.getByLabelText('Semana 5/10 a 11/10')).toHaveTextContent('1')
     fireEvent.click(panel.getByLabelText('Cerrar panel'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })

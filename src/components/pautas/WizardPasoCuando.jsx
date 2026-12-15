@@ -34,6 +34,7 @@ export default function WizardPasoCuando({
                 aria-checked={on}
                 onClick={() => {
                   set('lugar_tipo', tipo)
+                  if (tipo === 'estudio') set('llegada', null)
                   if (tipo === 'estudio' && sinFecha) onSinFecha(false)
                 }}
                 className={`min-h-[48px] rounded-xl border text-[14px] font-semibold transition-colors ${
@@ -98,6 +99,28 @@ export default function WizardPasoCuando({
             onPickHora={(hora) => set('salida', hora)}
             today={today}
           />
+        )}
+        {!sinFecha && !esEstudio && values.pauta_date && (
+          <div className="mt-3">
+            <label
+              htmlFor="wizard-hora-pauta"
+              className="block text-[11px] font-mono uppercase tracking-wide text-[#999] mb-1"
+            >
+              ¿A qué hora es la pauta?{' '}
+              <span className="normal-case tracking-normal">(opcional)</span>
+            </label>
+            <input
+              id="wizard-hora-pauta"
+              type="time"
+              className="input-base min-h-[44px] max-w-[160px]"
+              value={values.llegada ? String(values.llegada).slice(0, 5) : ''}
+              onChange={(e) => set('llegada', e.target.value || null)}
+            />
+            <p className="mt-1.5 text-[11.5px] text-[#999]">
+              A esa hora debe llegar el equipo al lugar. La hora de salida es la que elegiste
+              arriba.
+            </p>
+          </div>
         )}
         {conflicts.blocking.length > 0 && (
           <p className="mt-2 text-[12.5px] text-[#c0392b]" role="alert">

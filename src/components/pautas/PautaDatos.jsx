@@ -3,7 +3,7 @@ import {
   FORMAT_LABELS,
   FORMAT_ICONS,
   formatDayShort,
-  formatTime12,
+  horasPautaLabel,
   lugarLabel,
   resourceNames,
   requesterName,
@@ -23,10 +23,9 @@ export default function PautaDatos({ pauta, usersById }) {
     .map((u) => `${u.first_name ?? ''} ${u.last_name ?? ''}`.trim())
   const grilla = grillaStatus(pauta)
   const historial = reagendamientosOf(pauta)
+  const horas = horasPautaLabel(pauta)
   const fecha = pauta.pauta_date
-    ? `${formatDayShort(pauta.pauta_date)}${pauta.salida ? ` · ${formatTime12(pauta.salida)}` : ''}${
-        pauta.llegada ? ` – ${formatTime12(pauta.llegada)}` : ''
-      }`
+    ? `${formatDayShort(pauta.pauta_date)}${horas ? ` · ${horas}` : ''}`
     : pauta.status === 'solicitada'
       ? 'Sin fecha deseada'
       : 'Por agendar'

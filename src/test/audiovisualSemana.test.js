@@ -63,14 +63,29 @@ const lote = (o = {}) => ({
 })
 
 describe('semana', () => {
-  it('weekRange: lunes a sábado de la semana que contiene la fecha', () => {
+  it('weekRange: lunes a domingo de la semana que contiene la fecha', () => {
     expect(weekRange('2026-10-07')).toEqual({
       start: '2026-10-05',
-      end: '2026-10-10',
-      days: ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10'],
+      end: '2026-10-11',
+      days: [
+        '2026-10-05',
+        '2026-10-06',
+        '2026-10-07',
+        '2026-10-08',
+        '2026-10-09',
+        '2026-10-10',
+        '2026-10-11',
+      ],
     })
     expect(weekRange('2026-10-11').start).toBe('2026-10-05') // domingo cae en la misma semana
     expect(weekRange(new Date(2026, 9, 5)).start).toBe('2026-10-05')
+  })
+
+  it('pautasInWeek incluye las pautas del domingo', () => {
+    const range = weekRange('2026-10-07')
+    const domingo = pauta({ id: 'dom', pauta_date: '2026-10-11', salida: '10:00' })
+    const lunesSiguiente = pauta({ id: 'lun', pauta_date: '2026-10-12', salida: '10:00' })
+    expect(pautasInWeek([domingo, lunesSiguiente], range).map((p) => p.id)).toEqual(['dom'])
   })
 
   it('pautasInWeek y groupByDay ignoran borradas, declinadas y sin fecha', () => {
@@ -579,7 +594,7 @@ describe('pautasPorSemanaPersona', () => {
     ['f', [lote({ pauta_id: 'f', editor_user_id: 'u1' })]],
   ])
 
-  it('lista las semanas lunes-sábado que tocan el mes', () => {
+  it('lista las semanas lunes-domingo que tocan el mes', () => {
     const sem = pautasPorSemanaPersona(list, piezas, 'u1', { year: 2026, month: 10 })
     expect(sem.map((s) => s.start)).toEqual([
       '2026-09-28',

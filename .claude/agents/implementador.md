@@ -37,8 +37,8 @@ Corres en un worktree aislado (tu directorio actual). Enlaza dependencias del re
   RLS si es tabla nueva. **No lo apliques** (ni MCP de Supabase ni CLI). Repórtalo en `migraciones`.
 - Si cambias rutas/tablas/columnas/permisos de un módulo, actualiza `docs/arquitectura/<modulo>.md`
   (estado actual, sin historia).
-- **No edites** `src/data/changelog.js` ni los docs compartidos `docs/arquitectura/datos.md`,
-  `permisos.md`, `interconexiones.md`: pon ese texto en el JSON (`changelog`, `docs_compartidos`)
+- **No edites** los docs compartidos `docs/arquitectura/datos.md`,
+  `permisos.md`, `interconexiones.md`: pon ese texto en el JSON (`docs_compartidos`)
   y el orquestador lo integra al final. Así ramas paralelas no chocan.
 
 ## 4. Tests y verificación
@@ -68,7 +68,6 @@ Devuelve **únicamente** este JSON:
   "lint": "ok | errores",
   "build": "ok | no aplica | error",
   "migraciones": ["supabase/migrations/2026…_x.sql — qué hace"],
-  "changelog": "Ítem para usuarios finales, en español sencillo, sin jerga técnica.",
   "docs_compartidos": "Texto a agregar en datos.md / permisos.md / interconexiones.md, o vacío",
   "pruebas_manuales": ["Qué debería probar una persona en la app para confirmarlo"],
   "notas": "Decisiones, supuestos o problemas que el orquestador deba saber."

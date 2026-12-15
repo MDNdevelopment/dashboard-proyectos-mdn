@@ -210,7 +210,7 @@ RLS de las tres tablas del libro: SELECT `user_can('finanzas')`, escritura `user
 - Base: `id`/`user_id`/`start_date`/`end_date`/`created_at`.
 - `status` `NOT NULL DEFAULT 'tentative'`, `CHECK (status IN ('tentative','confirmed','rejected'))`. Gotcha: valores legados (`pending`/`programmed`/`approved`/`fulfilled`/`completed`/`programado`) ya fueron normalizados; no usarlos.
 - `company_id` (backfill desde `users.company_id`) — no se usa para filtrar; scoping por `user_id` (`src/lib/vacations.js`).
-- Índice `vacations_user_id_start_date_idx` en `(user_id, start_date)`. RLS: las 4 operaciones restringidas a `authenticated`.
+- Índice `vacations_user_id_start_date_idx` en `(user_id, start_date)`. RLS: las 4 operaciones restringidas a `authenticated`. SELECT: `user_can('empresa.vacaciones.manage')` **o** fila propia (`vacations_read_own`, `user_id = auth.uid()`, para Mi perfil). `employee_permissions` igual (`employee_permissions_read_own`).
 - En `supabase_realtime` (canal `empresa-empleados-changes` de `EmployeesView.jsx`). `VacationsDialog.jsx` recibe `onChange` para que el padre refresque `loadVacations`, `loadTodayVacations`, `loadPanelVacations` sin depender solo de realtime.
 
 ### 3.3 Diagrama de relaciones

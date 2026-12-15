@@ -221,3 +221,73 @@ describe('SolicitarWizard — paso 3 y envío', () => {
     expect(onClose).toHaveBeenCalled()
   })
 })
+
+describe('SolicitarWizard — hora de salida y hora de pauta', () => {
+  const horaPauta = () => screen.getByLabelText(/¿A qué hora es la pauta\?/)
+
+  it('en locación pregunta por la salida del equipo y, aparte, por la hora de pauta', () => {
+    setup()
+    completarPaso1()
+    expect(screen.queryByLabelText(/¿A qué hora es la pauta\?/)).not.toBeInTheDocument()
+    pickDay(/lun.*5 oct/)
+    expect(screen.getByText('¿A qué hora sale el equipo?')).toBeInTheDocument()
+    expect(horaPauta()).toBeInTheDocument()
+    expect(screen.getByText(/A esa hora debe llegar el equipo al lugar/)).toBeInTheDocument()
+  })
+
+  it('envía la hora de pauta en `llegada`, junto con la salida', async () => {
+    const { onSaved } = setup()
+    completarPaso1()
+    fireEvent.change(screen.getByLabelText('Locación'), { target: { value: 'Playa' } })
+    pickDay(/lun.*5 oct/)
+    pickHour(/^08:00/)
+    fireEvent.change(horaPauta(), { target: { value: '09:00' } })
+    fireEvent.click(next())
+    fireEvent.click(send())
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(createPauta).toHaveBeenCalledWith(
+      'co',
+      expect.objectContaining({ salida: '08:00', llegada: '09:00', lugar_tipo: 'locacion' }),
+      'j1',
+      'l1',
+    )
+  })
+
+  it('es opcional: sin hora de pauta se puede seguir', () => {
+    setup()
+    completarPaso1()
+    pickDay(/lun.*5 oct/)
+    pickHour(/^08:00/)
+    expect(next()).toBeEnabled()
+  })
+
+  it('no deja seguir si la hora de pauta no es posterior a la salida y lo explica', () => {
+    setup()
+    completarPaso1()
+    pickDay(/lun.*5 oct/)
+    pickHour(/^09:00/)
+    fireEvent.change(horaPauta(), { target: { value: '09:00' } })
+    expect(next()).toBeDisabled()
+    expect(screen.getByText(/la hora de pauta debe ser después de la salida/)).toBeInTheDocument()
+    fireEvent.change(horaPauta(), { target: { value: '10:00' } })
+    expect(next()).toBeEnabled()
+  })
+
+  it('en estudio no se pide la hora de pauta (la reserva es la salida) y se descarta si ya estaba', () => {
+    setup()
+    completarPaso1()
+    pickDay(/lun.*5 oct/)
+    fireEvent.change(horaPauta(), { target: { value: '10:00' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Estudio MDN/ }))
+    pickDay(/lun.*5 oct/)
+    expect(screen.getByText('¿A qué hora sale al estudio?')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/¿A qué hora es la pauta\?/)).not.toBeInTheDocument()
+  })
+
+  it('con "sin fecha fija" no se piden horas', () => {
+    setup()
+    completarPaso1()
+    fireEvent.click(screen.getByLabelText(/Sin fecha fija/))
+    expect(screen.queryByLabelText(/¿A qué hora es la pauta\?/)).not.toBeInTheDocument()
+  })
+})

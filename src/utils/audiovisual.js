@@ -177,6 +177,19 @@ export function formatTime12(value) {
   return `${pad(h)}:${pad(m)} ${ap}`
 }
 
+/**
+ * 'Salida 08:00 A.M. · Pauta 09:00 A.M.' (solo las horas que existan; '' si no hay ninguna).
+ * `llegada` es la hora de pauta: a la que debe llegar el equipo al lugar.
+ */
+export function horasPautaLabel(pauta) {
+  return [
+    pauta?.salida && `Salida ${formatTime12(pauta.salida)}`,
+    pauta?.llegada && `Pauta ${formatTime12(pauta.llegada)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 /** 'jue 17 jul' */
 export function formatDayShort(dateStr) {
   const d = parseISODate(dateStr)
@@ -499,6 +512,16 @@ export function salidasVinculables(candidate, sameDayPautas) {
 /** Normaliza 'HH:MM:SS' (formato `time` de Postgres) a 'HH:MM' para comparar como string. */
 function hhmm(value) {
   return value ? String(value).slice(0, 5) : value
+}
+
+/**
+ * `llegada` es la HORA DE PAUTA: la hora a la que debe llegar el equipo al lugar. `true` si hay
+ * salida y hora de pauta y la hora de pauta no es posterior a la salida (el equipo no puede
+ * llegar antes ni a la misma hora en que sale: suele ser la hora de la pauta escrita como salida).
+ */
+export function horaPautaNoPosterior(salida, llegada) {
+  if (!salida || !llegada) return false
+  return hhmm(llegada) <= hhmm(salida)
 }
 
 /**
@@ -1918,14 +1941,14 @@ function diffDays(fromIso, toIso) {
   return Math.round((parseISODate(toIso) - parseISODate(fromIso)) / 86400000)
 }
 
-/** Semana laboral (lunes a sábado) que contiene `date` (Date o 'YYYY-MM-DD'). */
+/** Semana (lunes a domingo) que contiene `date` (Date o 'YYYY-MM-DD'). */
 export function weekRange(date) {
   const d = typeof date === 'string' ? parseISODate(date) : startOfDay(date)
   const dow = (d.getDay() + 6) % 7 // lunes = 0
   d.setDate(d.getDate() - dow)
   const start = isoDateKey(d)
-  const days = Array.from({ length: 6 }, (_, i) => addDays(start, i))
-  return { start, end: days[5], days }
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
+  return { start, end: days[6], days }
 }
 
 /** Pautas activas (no borradas) con fecha dentro del rango de la semana. */
@@ -2428,7 +2451,7 @@ function isoMonth(iso) {
 }
 
 /**
- * Pautas por semana de una persona en un mes: semanas lunes–sábado que tocan el mes, con
+ * Pautas por semana de una persona en un mes: semanas lunes–domingo que tocan el mes, con
  * SALIDAS distintas confirmadas (programada/realizada) según `pauta_date` — las cuentas de un
  * grupo grabadas en una sola salida comparten `sesion_id` y cuentan una vez (`sesionKey`).
  * `capturo`: está en `recurso_ids` o en el reparto de grabación; `edito`: tiene un lote no
@@ -2503,7 +2526,7 @@ function pautaLine(pauta, usersById) {
   if (attendees.length) head += ` ASISTE ${attendees.join(', ').toUpperCase()}`
   const times =
     pauta.salida || pauta.llegada
-      ? `⏱️ SALIDA: ${formatTime12(pauta.salida) || '—'} / LLEGADA: ${formatTime12(pauta.llegada) || '—'}`
+      ? `⏱️ SALIDA: ${formatTime12(pauta.salida) || '—'} / PAUTA: ${formatTime12(pauta.llegada) || '—'}`
       : '⏱️ POR DEFINIR'
   const place = `📍 ${(pauta.place || 'POR DEFINIR').toUpperCase()}`
   return `${head}\n${times}\n${place}`

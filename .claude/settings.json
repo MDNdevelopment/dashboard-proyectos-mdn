@@ -34,16 +34,23 @@
       "mcp__mappi__query_database",
       "mcp__mappi__update_task",
       "mcp__mappi__add_task_comment",
-      "mcp__supabase__list_projects"
+      "mcp__supabase__list_projects",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr edit *)",
+      "Bash(gh pr comment *)",
+      "Bash(gh run list*)",
+      "Bash(gh run view *)",
+      "Bash(gh run watch *)"
     ],
     "deny": [
       "Bash(git push --force*)",
       "Bash(git push -f *)",
       "Bash(git push origin main*)",
       "Bash(git push origin HEAD:main*)",
-      "Bash(gh pr merge*)",
       "mcp__mappi__delete_meeting",
-      "mcp__mappi__delete_cnp"
+      "mcp__mappi__delete_cnp",
+      "Bash(gh pr merge *--admin*)"
     ]
   },
   "hooks": {

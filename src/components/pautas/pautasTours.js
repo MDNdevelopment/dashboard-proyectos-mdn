@@ -34,7 +34,7 @@ export const PAUTAS_TOURS = [
       },
       {
         target: 'semana-grid',
-        titulo: 'Tu semana, de lunes a sábado',
+        titulo: 'Tu semana, de lunes a domingo',
         texto:
           'Cada tarjeta es una pauta, con su hora, lugar, quién va y cómo va la edición. Haz clic en una para ver todo su detalle. Con las flechas de arriba cambias de semana.',
         view: 'semana',

@@ -6,7 +6,6 @@ import { canUseViewAs } from '../lib/viewAs'
 import { canSeeCeoAnalysis } from '../lib/ceoAnalysisAccess'
 import { blockedByViewOnly } from '../lib/viewOnlyClient'
 import MDNLogo from './MDNLogo'
-import AvatarUpload from './empresa/AvatarUpload'
 import NotificationBell from './notifications/NotificationBell'
 import FeedbackModal from './feedback/FeedbackModal'
 
@@ -203,14 +202,7 @@ function Sidebar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [viewAsOptions, setViewAsOptions] = useState([])
-  const avatarInputRef = useRef(null)
   const menuRef = useRef(null)
-
-  async function handleAvatarUploaded(url) {
-    if (!userProfile?.user_id) return
-    await supabase.from('users').update({ avatar_url: url }).eq('user_id', userProfile.user_id)
-    await refreshProfile()
-  }
 
   // Acceso rápido solo para Juan: cambiar su propio nivel/admin sin pasar por Empresa → Empleados.
   // Se evalúa contra el perfil REAL: en modo "Ver como", userProfile es el del suplantado
@@ -844,14 +836,9 @@ function Sidebar() {
         {/* Popover */}
         {menuOpen && (
           <div className="absolute bottom-full left-4 right-4 mb-2 bg-white border border-[#e0ddd4] rounded-xl shadow-lg overflow-hidden">
-            {/* En modo "Ver como" el user_id del perfil es el del suplantado: la escritura
-                está bloqueada de todos modos, pero ofrecer el botón solo confunde. */}
-            <button
-              hidden={isViewingAs}
-              onClick={() => {
-                setMenuOpen(false)
-                avatarInputRef.current?.click()
-              }}
+            <Link
+              to="/mi-perfil"
+              onClick={() => setMenuOpen(false)}
               className="w-full flex items-center gap-2.5 px-4 py-3 text-[15px] font-medium text-[#444] hover:bg-[#f5f3eb] hover:text-[#111] transition-colors text-left"
             >
               <svg
@@ -862,11 +849,12 @@ function Sidebar() {
                 stroke="currentColor"
                 strokeWidth="1.7"
               >
-                <circle cx="8" cy="6" r="3.5" />
-                <path d="M1.5 14c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" strokeLinecap="round" />
+                <rect x="2" y="2.5" width="12" height="11" rx="2" />
+                <circle cx="8" cy="7" r="2" />
+                <path d="M4.5 12c.6-1.6 1.9-2.4 3.5-2.4s2.9.8 3.5 2.4" strokeLinecap="round" />
               </svg>
-              Cambiar foto
-            </button>
+              Mi perfil
+            </Link>
 
             {isGodModeUser && (
               <div className="border-t border-[#ece9df] px-4 py-3">
@@ -957,17 +945,6 @@ function Sidebar() {
               Cerrar sesión
             </button>
           </div>
-        )}
-
-        {/* AvatarUpload del usuario propio (trigger oculto; el botón "Cambiar foto" dispara avatarInputRef) */}
-        {userProfile && (
-          <AvatarUpload
-            user={userProfile}
-            onUploaded={handleAvatarUploaded}
-            size={0}
-            label=""
-            triggerRef={avatarInputRef}
-          />
         )}
       </div>
     </aside>
