@@ -11,7 +11,8 @@ vi.mock('../supabase', () => ({
   }),
 }))
 
-const { fetchVacationsInRange, fetchVacationsByYear } = await import('../lib/vacations')
+const { fetchVacationsInRange, fetchVacationsByYear, fetchVacationsForUser } =
+  await import('../lib/vacations')
 
 describe('fetchVacationsInRange', () => {
   beforeEach(() => {
@@ -93,5 +94,40 @@ describe('fetchVacationsByYear', () => {
         status: 'confirmed',
       },
     ])
+  })
+})
+
+describe('fetchVacationsForUser', () => {
+  beforeEach(() => {
+    query = makeQuery([])
+  })
+
+  it('no golpea la red sin userId', async () => {
+    expect(await fetchVacationsForUser(null)).toEqual([])
+    expect(query.eq).not.toHaveBeenCalled()
+  })
+
+  it('trae todos los años de esa persona, sin rechazadas y por fecha de inicio', async () => {
+    await fetchVacationsForUser('u1')
+    expect(query.eq).toHaveBeenCalledWith('user_id', 'u1')
+    expect(query.not).toHaveBeenCalledWith('status', 'in', '(rejected)')
+    expect(query.order).toHaveBeenCalledWith('start_date')
+    // sin corte por año: Mi perfil filtra en pantalla
+    expect(query.lte).not.toHaveBeenCalled()
+    expect(query.gte).not.toHaveBeenCalled()
+  })
+
+  it('devuelve las filas', async () => {
+    const rows = [
+      {
+        id: 'v1',
+        user_id: 'u1',
+        start_date: '2027-01-02',
+        end_date: '2027-01-16',
+        status: 'confirmed',
+      },
+    ]
+    query = makeQuery(rows)
+    expect(await fetchVacationsForUser('u1')).toEqual(rows)
   })
 })

@@ -102,7 +102,7 @@ describe('validatePasswordChange', () => {
   })
 })
 
-import { nextVacation, shortDate } from '../utils/miPerfil'
+import { availableYears, nextVacation, shortDate, vacationsInYear } from '../utils/miPerfil'
 
 describe('próxima vacación y fechas cortas', () => {
   const vacations = [
@@ -128,5 +128,33 @@ describe('próxima vacación y fechas cortas', () => {
   it('shortDate formatea sin Date', () => {
     expect(shortDate('2026-12-21')).toBe('21 dic')
     expect(shortDate('2026-01-05')).toBe('5 ene')
+  })
+})
+
+describe('vacationsInYear y availableYears', () => {
+  const vacs = [
+    { id: 1, start_date: '2025-12-29', end_date: '2026-01-04', status: 'confirmed' },
+    { id: 2, start_date: '2026-08-10', end_date: '2026-08-21', status: 'confirmed' },
+    { id: 3, start_date: '2027-01-02', end_date: '2027-01-16', status: 'confirmed' },
+  ]
+
+  it('vacationsInYear incluye las que cruzan fin de año y ordena por inicio', () => {
+    expect(vacationsInYear(vacs, 2026).map((v) => v.id)).toEqual([1, 2])
+    expect(vacationsInYear(vacs, 2027).map((v) => v.id)).toEqual([3])
+    expect(vacationsInYear(vacs, 2024)).toEqual([])
+  })
+
+  it('availableYears siempre incluye el año actual y el siguiente', () => {
+    expect(availableYears([], [], 2026)).toEqual([2026, 2027])
+  })
+
+  it('availableYears se extiende al pasado con permisos antiguos, sin saltos', () => {
+    const perms = [{ id: 9, type: 'permiso', start_date: '2024-05-02', end_date: '2024-05-03' }]
+    expect(availableYears(vacs, perms, 2026)).toEqual([2024, 2025, 2026, 2027])
+  })
+
+  it('availableYears llega más lejos que el año siguiente si ya hay datos', () => {
+    const lejos = [{ id: 7, start_date: '2029-01-02', end_date: '2029-01-09', status: 'confirmed' }]
+    expect(availableYears(lejos, [], 2026)).toEqual([2026, 2027, 2028, 2029])
   })
 })

@@ -150,3 +150,28 @@ export function nextVacation(vacations = [], todayKey) {
     days: vacationDays(upcoming.start_date, upcoming.end_date),
   }
 }
+
+/** Vacaciones que tocan el año `year` (también las que cruzan fin de año), por fecha de inicio. */
+export function vacationsInYear(rows = [], year) {
+  return rows
+    .filter((r) => r.start_date <= `${year}-12-31` && r.end_date >= `${year}-01-01`)
+    .sort((a, b) => (a.start_date < b.start_date ? -1 : 1))
+}
+
+/**
+ * Años que se pueden consultar en Mi perfil, de menor a mayor y sin saltos: desde el más
+ * antiguo con datos (o el actual) hasta el más lejano con datos (o el año siguiente al
+ * actual, para poder ver vacaciones que ya se asignaron para el año que viene).
+ */
+export function availableYears(vacations = [], permissions = [], currentYear) {
+  const years = [currentYear, currentYear + 1]
+  for (const r of [...vacations, ...permissions]) {
+    for (const key of [r.start_date, r.end_date]) {
+      const y = Number(String(key ?? '').slice(0, 4))
+      if (y) years.push(y)
+    }
+  }
+  const min = Math.min(...years.filter((y) => y <= currentYear))
+  const max = Math.max(...years.filter((y) => y >= currentYear + 1))
+  return Array.from({ length: max - min + 1 }, (_, i) => min + i)
+}

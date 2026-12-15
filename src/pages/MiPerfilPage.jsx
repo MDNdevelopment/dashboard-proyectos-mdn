@@ -3,7 +3,7 @@ import { format } from 'date-fns'
 import { supabase } from '../supabase'
 import { useAuth } from '../context/AuthContext'
 import { loadClients, loadLines } from '../components/metricas/metricsApi'
-import { fetchVacationsByYear } from '../lib/vacations'
+import { fetchVacationsForUser } from '../lib/vacations'
 import { fetchPermissionsForEmployee } from '../lib/employeePermissions'
 import { clientsByRole } from '../utils/miPerfil'
 import PerfilPagina from '../components/perfil/PerfilPagina'
@@ -35,7 +35,7 @@ export default function MiPerfilPage() {
         supabase.from('users').select(PROFILE_SELECT).eq('user_id', userId).single(),
         loadLines(companyId, { includeGeneral: true, includeManagement: true }),
         loadClients(companyId),
-        fetchVacationsByYear([userId], year),
+        fetchVacationsForUser(userId),
         fetchPermissionsForEmployee(userId),
       ])
       if (profileRes.error) throw profileRes.error
@@ -61,7 +61,7 @@ export default function MiPerfilPage() {
     } catch {
       setError('No se pudo cargar tu perfil. Recarga la página para intentar de nuevo.')
     }
-  }, [userId, companyId, year])
+  }, [userId, companyId])
 
   useEffect(() => {
     load()

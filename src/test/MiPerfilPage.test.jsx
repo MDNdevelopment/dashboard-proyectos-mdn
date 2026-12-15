@@ -5,7 +5,7 @@ import { vi, beforeEach } from 'vitest'
 const mocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   updateUser: vi.fn(),
-  fetchVacationsByYear: vi.fn(),
+  fetchVacationsForUser: vi.fn(),
   fetchPermissionsForEmployee: vi.fn(),
   loadLines: vi.fn(),
   loadClients: vi.fn(),
@@ -48,7 +48,7 @@ vi.mock('../supabase', () => ({
   },
 }))
 vi.mock('../context/AuthContext', () => ({ useAuth: mocks.useAuth }))
-vi.mock('../lib/vacations', () => ({ fetchVacationsByYear: mocks.fetchVacationsByYear }))
+vi.mock('../lib/vacations', () => ({ fetchVacationsForUser: mocks.fetchVacationsForUser }))
 vi.mock('../lib/employeePermissions', () => ({
   fetchPermissionsForEmployee: mocks.fetchPermissionsForEmployee,
 }))
@@ -60,15 +60,15 @@ vi.mock('../components/empresa/AvatarUpload', () => ({ default: () => <div>avata
 
 import MiPerfilPage from '../pages/MiPerfilPage'
 
-function setup({ isViewingAs = false } = {}) {
+function setup({ isViewingAs = false, vacations = [], permissions = [] } = {}) {
   mocks.useAuth.mockReturnValue({
     userProfile: { user_id: 'u1', company_id: 'c1' },
     session: { user: { email: 'ana@mdn.com' } },
     isViewingAs,
     refreshProfile: vi.fn(),
   })
-  mocks.fetchVacationsByYear.mockResolvedValue([])
-  mocks.fetchPermissionsForEmployee.mockResolvedValue([])
+  mocks.fetchVacationsForUser.mockResolvedValue(vacations)
+  mocks.fetchPermissionsForEmployee.mockResolvedValue(permissions)
   mocks.loadLines.mockResolvedValue({ data: [], error: null })
   mocks.loadClients.mockResolvedValue({ data: [] })
   return render(<MiPerfilPage />)
@@ -123,5 +123,71 @@ describe('MiPerfilPage', () => {
     setup({ isViewingAs: true })
     await screen.findByRole('heading', { name: 'Ana Pérez' })
     expect(screen.queryByRole('button', { name: 'Cambiar contraseña' })).not.toBeInTheDocument()
+  })
+  describe('selector de año en Vacaciones y permisos', () => {
+    const year = new Date().getFullYear()
+
+    async function abrirTiempo() {
+      await userEvent.click(await screen.findByRole('tab', { name: 'Vacaciones y permisos' }))
+    }
+
+    it('permite ver vacaciones ya asignadas para el año siguiente', async () => {
+      setup({
+        vacations: [
+          {
+            id: 'v1',
+            start_date: `${year + 1}-01-02`,
+            end_date: `${year + 1}-01-16`,
+            status: 'confirmed',
+          },
+        ],
+      })
+      await abrirTiempo()
+      // En el año actual no hay nada, pero se avisa de la próxima y se ofrece saltar a ella.
+      expect(screen.getByRole('heading', { name: `Vacaciones ${year}` })).toBeInTheDocument()
+      expect(screen.getByText(`Aún no tienes vacaciones asignadas en ${year}.`)).toBeInTheDocument()
+      expect(screen.getByText(/Tus próximas vacaciones empiezan en/)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: `Ver ${year + 1}` }))
+      expect(screen.getByRole('heading', { name: `Vacaciones ${year + 1}` })).toBeInTheDocument()
+      expect(screen.getByText(`2 ene ${year + 1} → 16 ene ${year + 1}`)).toBeInTheDocument()
+      expect(screen.getByText('Confirmada')).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: `Permisos ${year + 1}` })).toBeInTheDocument()
+    })
+
+    it('permite ver el historial de permisos de años anteriores y volver al actual', async () => {
+      setup({
+        permissions: [
+          {
+            id: 'p1',
+            type: 'permiso',
+            start_date: `${year - 1}-05-04`,
+            end_date: `${year - 1}-05-04`,
+            reason: 'Trámite',
+          },
+        ],
+      })
+      await abrirTiempo()
+      expect(
+        screen.getByText(`No tienes permisos, ausencias ni reposos registrados en ${year}.`),
+      ).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Año anterior' }))
+      expect(screen.getByRole('heading', { name: `Permisos ${year - 1}` })).toBeInTheDocument()
+      expect(screen.getByText('Permiso')).toBeInTheDocument()
+      expect(screen.getByText('Trámite')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: `Volver a ${year}` }))
+      expect(screen.getByRole('heading', { name: `Permisos ${year}` })).toBeInTheDocument()
+    })
+
+    it('sin datos de otros años solo se puede ir al año siguiente', async () => {
+      setup()
+      await abrirTiempo()
+      expect(screen.getByRole('button', { name: 'Año anterior' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Año siguiente' })).toBeEnabled()
+      await userEvent.click(screen.getByRole('button', { name: 'Año siguiente' }))
+      expect(
+        screen.getByText(`Aún no tienes vacaciones asignadas en ${year + 1}.`),
+      ).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Año siguiente' })).toBeDisabled()
+    })
   })
 })
