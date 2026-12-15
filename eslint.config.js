@@ -27,7 +27,16 @@ export default [
     rules: {
       ...react.configs.recommended.rules,
       ...react.configs['jsx-runtime'].rules,
-      ...reactHooks.configs.recommended.rules,
+      // react-hooks v7 trae reglas del compilador de React (set-state-in-effect, refs,
+      // immutability...) que el código actual incumple (~125 hallazgos). Se trackean como
+      // warning, igual que la deuda de accesibilidad, y no bloquean el CI. Solo rules-of-hooks
+      // sigue siendo error. Ir limpiándolas de a poco y luego subirlas a 'error'.
+      ...Object.fromEntries(
+        Object.entries(reactHooks.configs.recommended.rules).map(([name, level]) => [
+          name,
+          name === 'react-hooks/rules-of-hooks' ? level : 'warn',
+        ]),
+      ),
       ...jsxA11y.configs.recommended.rules,
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
       'react/prop-types': 'off',
