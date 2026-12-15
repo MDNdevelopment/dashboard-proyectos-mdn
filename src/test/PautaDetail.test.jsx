@@ -93,8 +93,16 @@ describe('PautaDetail — cabecera y datos', () => {
     expect(screen.getByText(/Georgina/)).toBeInTheDocument()
     expect(screen.getByText('Solicitada')).toBeInTheDocument()
     expect(screen.getByText('Estudio MDN')).toBeInTheDocument()
-    expect(screen.getByText(/10 oct · 01:00 P\.M\./)).toBeInTheDocument()
+    expect(screen.getByText(/10 oct · Salida 01:00 P\.M\./)).toBeInTheDocument()
     expect(screen.getByText('Ana Pérez')).toBeInTheDocument()
+  })
+
+  it('en "Cuándo" nombra cada hora: salida y hora de pauta, no un rango', () => {
+    setup(pauta({ lugar_tipo: 'locacion', salida: '08:00:00', llegada: '09:00:00' }))
+    expect(
+      screen.getByText('10 oct · Salida 08:00 A.M. · Pauta 09:00 A.M.', { exact: false }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/08:00 A\.M\. – 09:00 A\.M\./)).not.toBeInTheDocument()
   })
 
   it('muestra el historial de reagendados', () => {

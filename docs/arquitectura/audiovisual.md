@@ -29,7 +29,7 @@
   - reagendado: `reagendamientosOf`, `formatReagendamiento`.
   - rendimiento: `aggregateResourcePerformance` (con `grabaV/R`, `editaV/R`, `editaCnp`), `rankingFotos`, `rankingVideos`, `pendientesPorEditar`, `pautaMatchesPendiente`, `aggregatePiezasByLine`.
   - captura: `grabacionPorFormato`, `setGrabacionCount`, `syncRecursoIds`, `syncSalieronFromGrabacion`.
-  - disponibilidad: `resourceConflicts`, `timeRangesOverlap`, `assumedEnd`, `horaPautaNoPosterior`, `RESOURCE_DAILY_LIMIT` (3), `ASSUMED_DURATION_HOURS` (3).
+  - disponibilidad: `resourceConflicts`, `timeRangesOverlap`, `assumedEnd`, `horaPautaNoPosterior`, `horasPautaLabel`, `RESOURCE_DAILY_LIMIT` (3), `ASSUMED_DURATION_HOURS` (3).
   - WhatsApp: `generateAgendaText`, `generateDayAgendaText`.
   - por rol: `weekRange`, `pautasInWeek`, `groupByDay`, `pautaEstadoResumen`, `alertas`, `ocupacionEstudio`, `ocupacionEstudioMes`, `cargaRecursos`, `diasHabiles`, `sugerirHuecos`, `misSolicitudes`, `hitosPauta`, `miTrabajo`, `disponiblesParaTomar`, `resumenMes`.
   - `src/utils/employeeScore.js → calcPiezasAv` suma unidades de lote (`piezaUnidades`/`piezaListas`).
@@ -37,7 +37,7 @@
 
 ## Datos
 ### `av_pautas` (realtime)
-- `id, company_id, client_id→metric_clients, client_name, line_id→metric_lines` (snapshot; `null` para cuentas sin línea), `tema, place, requirements, has_model, pauta_date, salida, llegada`. `salida` = hora a la que sale el equipo; `llegada` = **hora de pauta** (a la que debe llegar el equipo al lugar). La UI la llama «Hora de pauta» y la agenda de WhatsApp «PAUTA»; la columna conserva el nombre `llegada`.
+- `id, company_id, client_id→metric_clients, client_name, line_id→metric_lines` (snapshot; `null` para cuentas sin línea), `tema, place, requirements, has_model, pauta_date, salida, llegada`. `salida` = hora a la que sale el equipo; `llegada` = **hora de pauta** (a la que debe llegar el equipo al lugar). La UI la llama «Hora de pauta», el detalle («Cuándo») y el aviso de choques al agendar nombran cada hora con `horasPautaLabel` («Salida 08:00 A.M. · Pauta 09:00 A.M.», no un rango) y la agenda de WhatsApp dice «PAUTA»; la columna conserva el nombre `llegada`.
 - `lugar_tipo` `'estudio'|'locacion'` (default `locacion`).
 - `formats text[]` ⊆ {V,R,F} (V = Video de marca/4K, R = Reel, F = Foto).
 - `recurso_ids text[]` (sin FK): quienes graban (empleados del depto Audiovisual o externos `ext:<uuid>`).
