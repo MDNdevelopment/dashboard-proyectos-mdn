@@ -160,7 +160,7 @@ insert into public.metric_report_unlocks
   (report_id, company_id, line_id, year, month, unlocked_by, reason,
    prev_closed_at, prev_closed_by, prev_closed_auto, data_snapshot)
 select r.id, r.company_id, r.line_id, r.year, r.month,
-       'c29158d7-1a8c-4a05-9d39-48cab684cfac',
+       'c4c5f406-dafc-4a0b-b0f7-860306953ca1', -- Ovidio Pirela (admin)
        'Cierre automático anticipado: la regla pasó a cerrar al terminar el día 15 (migración 20261215120000)',
        r.closed_at, r.closed_by, r.closed_auto, r.data
   from public.metric_reports r
