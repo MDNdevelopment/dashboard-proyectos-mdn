@@ -1,7 +1,14 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { PERMISSION_TYPES } from '../../utils/employeePermissions'
 import { resolveVacationStatus, vacationDays } from '../../utils/employeeCalendar'
-import { nextVacation, permissionsInYear, shortDate, tenureLabel } from '../../utils/miPerfil'
+import {
+  availableYears,
+  nextVacation,
+  permissionsInYear,
+  shortDate,
+  tenureLabel,
+  vacationsInYear,
+} from '../../utils/miPerfil'
 import CuentaAcciones from './CuentaAcciones'
 import EstadoVacacion from './EstadoVacacion'
 import FotoPerfil from './FotoPerfil'
@@ -223,53 +230,112 @@ function Equipo({ perfil }) {
   )
 }
 
-function Vacaciones({ perfil }) {
-  const { vacations, year, todayKey } = perfil
-  const rows = vacations
+/** Flechas ‹ 2026 › para moverse entre años, y un atajo para volver al año actual. */
+function SelectorAnio({ years, year, currentYear, onChange }) {
+  const i = years.indexOf(year)
+  const flecha =
+    'px-3.5 py-1.5 text-[18px] leading-none text-[#555] hover:text-[#111] disabled:opacity-30 disabled:hover:text-[#555]'
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="inline-flex items-center rounded-lg border border-[#e0ddd4] bg-white">
+        <button
+          type="button"
+          aria-label="Año anterior"
+          disabled={i <= 0}
+          onClick={() => onChange(years[i - 1])}
+          className={flecha}
+        >
+          ‹
+        </button>
+        <span
+          aria-live="polite"
+          className="min-w-[4rem] px-2 text-center font-mono text-[16px] font-semibold text-[#111]"
+        >
+          {year}
+        </span>
+        <button
+          type="button"
+          aria-label="Año siguiente"
+          disabled={i >= years.length - 1}
+          onClick={() => onChange(years[i + 1])}
+          className={flecha}
+        >
+          ›
+        </button>
+      </div>
+      {year !== currentYear && (
+        <button
+          type="button"
+          onClick={() => onChange(currentYear)}
+          className="text-[14px] font-semibold text-[#8a6600] hover:underline"
+        >
+          Volver a {currentYear}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Vacaciones({ perfil, year, onChangeYear }) {
+  const { vacations, year: currentYear, todayKey } = perfil
+  const rows = vacationsInYear(vacations, year)
     .map((v) => ({ v, status: resolveVacationStatus(v.status, v.end_date, todayKey) }))
     .filter((r) => r.status)
-  const next = nextVacation(vacations, todayKey)
+  // La próxima vacación se busca en todos los años: así, en diciembre, se avisa de las que ya
+  // están asignadas para enero del año siguiente.
+  const next = year === currentYear ? nextVacation(vacations, todayKey) : null
+  const nextYear = next ? Number(next.vacation.start_date.slice(0, 4)) : null
   const fecha = (k) => `${shortDate(k)} ${k.slice(0, 4)}`
   return (
     <section>
       <h2 className={sectionTitle}>Vacaciones {year}</h2>
+      {next && (
+        <p className="text-[15px] text-[#555] mb-3">
+          {next.daysUntil > 0
+            ? `Tus próximas vacaciones empiezan en ${next.daysUntil} ${next.daysUntil === 1 ? 'día' : 'días'} (${fecha(next.vacation.start_date)}).`
+            : 'Estás de vacaciones ahora.'}
+          {nextYear !== year && (
+            <>
+              {' '}
+              <button
+                type="button"
+                onClick={() => onChangeYear(nextYear)}
+                className="font-semibold text-[#8a6600] underline underline-offset-2"
+              >
+                Ver {nextYear}
+              </button>
+            </>
+          )}
+        </p>
+      )}
       {rows.length === 0 ? (
         <p className={emptyText}>Aún no tienes vacaciones asignadas en {year}.</p>
       ) : (
-        <>
-          {next && (
-            <p className="text-[15px] text-[#555] mb-3">
-              {next.daysUntil > 0
-                ? `Tus próximas vacaciones empiezan en ${next.daysUntil} ${next.daysUntil === 1 ? 'día' : 'días'}.`
-                : 'Estás de vacaciones ahora.'}
-            </p>
-          )}
-          <ul className="divide-y divide-[#ece9df] border-y border-[#ece9df]">
-            {rows.map(({ v, status }) => {
-              const days = vacationDays(v.start_date, v.end_date)
-              return (
-                <li key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3.5">
-                  <span className="text-[15px] font-medium text-[#222]">
-                    {fecha(v.start_date)} → {fecha(v.end_date)}
-                  </span>
-                  <span className="text-[14px] text-[#999]">
-                    {days} {days === 1 ? 'día' : 'días'}
-                  </span>
-                  <span className="ml-auto">
-                    <EstadoVacacion status={status} />
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        </>
+        <ul className="divide-y divide-[#ece9df] border-y border-[#ece9df]">
+          {rows.map(({ v, status }) => {
+            const days = vacationDays(v.start_date, v.end_date)
+            return (
+              <li key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3.5">
+                <span className="text-[15px] font-medium text-[#222]">
+                  {fecha(v.start_date)} → {fecha(v.end_date)}
+                </span>
+                <span className="text-[14px] text-[#999]">
+                  {days} {days === 1 ? 'día' : 'días'}
+                </span>
+                <span className="ml-auto">
+                  <EstadoVacacion status={status} />
+                </span>
+              </li>
+            )
+          })}
+        </ul>
       )}
     </section>
   )
 }
 
-function Permisos({ perfil }) {
-  const { permissions, year } = perfil
+function Permisos({ perfil, year }) {
+  const { permissions } = perfil
   const rows = permissionsInYear(permissions, year)
   return (
     <section>
@@ -311,6 +377,11 @@ function Permisos({ perfil }) {
  */
 export default function PerfilPagina({ perfil, cuenta }) {
   const [tab, setTab] = useState('trabajo')
+  const [year, setYear] = useState(perfil.year)
+  const years = useMemo(
+    () => availableYears(perfil.vacations, perfil.permissions, perfil.year),
+    [perfil.vacations, perfil.permissions, perfil.year],
+  )
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[290px_minmax(0,1fr)] gap-8 lg:gap-14 items-start">
       <Resumen perfil={perfil} cuenta={cuenta} />
@@ -354,8 +425,14 @@ export default function PerfilPagina({ perfil, cuenta }) {
             </>
           ) : (
             <>
-              <Vacaciones perfil={perfil} />
-              <Permisos perfil={perfil} />
+              <SelectorAnio
+                years={years}
+                year={year}
+                currentYear={perfil.year}
+                onChange={setYear}
+              />
+              <Vacaciones perfil={perfil} year={year} onChangeYear={setYear} />
+              <Permisos perfil={perfil} year={year} />
             </>
           )}
         </div>
