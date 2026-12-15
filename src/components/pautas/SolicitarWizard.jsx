@@ -3,7 +3,7 @@ import WizardPasoQue from './WizardPasoQue'
 import WizardPasoCuando from './WizardPasoCuando'
 import WizardPasoDetalles from './WizardPasoDetalles'
 import { createPauta } from './avPautasApi'
-import { estudioConflicts, pautaErrorMessage } from '../../utils/audiovisual'
+import { estudioConflicts, horaPautaNoPosterior, pautaErrorMessage } from '../../utils/audiovisual'
 
 const PASOS = [
   { n: 1, label: 'Qué' },
@@ -61,10 +61,15 @@ export default function SolicitarWizard({
         })
       : { blocking: [], warnings: [] }
 
+  const horaPautaInvalida =
+    !sinFecha && !esEstudio && horaPautaNoPosterior(values.salida, values.llegada)
+
   const paso1Ok = Boolean(values.client_id && values.formats.length > 0 && values.tema.trim())
   const paso2Ok = sinFecha
     ? !esEstudio
-    : Boolean(values.pauta_date && (!esEstudio || values.salida)) && conflicts.blocking.length === 0
+    : Boolean(values.pauta_date && (!esEstudio || values.salida)) &&
+      conflicts.blocking.length === 0 &&
+      !horaPautaInvalida
   const puedeAvanzar = step === 1 ? paso1Ok : step === 2 ? paso2Ok : true
 
   const falta = (() => {
@@ -78,6 +83,7 @@ export default function SolicitarWizard({
       if (!values.pauta_date) return 'elige un día'
       if (esEstudio && !values.salida) return 'el estudio necesita hora de salida'
       if (conflicts.blocking.length > 0) return 'el estudio está ocupado a esa hora'
+      if (horaPautaInvalida) return 'la hora de pauta debe ser después de la salida'
     }
     return null
   })()
