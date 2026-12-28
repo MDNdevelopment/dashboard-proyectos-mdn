@@ -9,6 +9,30 @@ import ConfirmDeleteDialog from '../common/ConfirmDeleteDialog'
 
 const ROLE_LABELS = Object.fromEntries(ROLE_OPTIONS.map((r) => [r.key, r.label]))
 
+const MONTHS = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+]
+
+/** 'yyyy-MM-dd' → '12 de marzo' (aritmética de strings: new Date() en UTC−4 resta un día). */
+export function formatBirthday(birthDate) {
+  if (!birthDate) return null
+  const month = Number(birthDate.slice(5, 7))
+  const day = Number(birthDate.slice(8, 10))
+  if (!month || !day || month > 12) return null
+  return `${day} de ${MONTHS[month - 1]}`
+}
+
 /**
  * Recursos externos (grabación/edición/ads): gente que la agencia contrata pero que NO es
  * empleado. Se gestionan aquí, dentro de Empresa → Empleados, pero viven en su propia
@@ -133,6 +157,11 @@ export default function ExternalResourcesView({ companyId }) {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-[14.5px] font-semibold text-[#111]">{r.full_name}</span>
+                  {formatBirthday(r.birth_date) && (
+                    <span className="text-[12px] font-mono text-[#8a6600]">
+                      🎂 {formatBirthday(r.birth_date)}
+                    </span>
+                  )}
                   {r.deleted_at && (
                     <span className="text-[11px] font-mono font-bold tracking-wide uppercase bg-red-100 text-red-700 border border-red-200 px-1.5 py-0.5 rounded">
                       Eliminado

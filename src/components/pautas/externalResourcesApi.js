@@ -55,10 +55,12 @@ export async function restoreExternalResource(id) {
     .single()
 }
 
-/** Solo persiste `full_name` y `roles` (filtrando cualquier rol fuera del set permitido). */
+/** Solo persiste `full_name`, `roles` (filtrando cualquier rol fuera del set permitido) y
+ * `birth_date` ('yyyy-MM-dd'; vacío → null). */
 function sanitizeFields(fields) {
   const out = {}
   if ('full_name' in fields) out.full_name = (fields.full_name ?? '').trim()
   if ('roles' in fields) out.roles = (fields.roles ?? []).filter((r) => ALLOWED_ROLES.includes(r))
+  if ('birth_date' in fields) out.birth_date = fields.birth_date || null
   return out
 }

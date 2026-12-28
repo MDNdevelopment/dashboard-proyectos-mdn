@@ -185,7 +185,7 @@ export default function HomeDatesCalendar({ year, month, events, onMonthChange, 
  */
 function EventPill({ event }) {
   const meta = EVENT_TYPES[event.type]
-  const name = event.employeeName ?? event.clientName ?? ''
+  const name = event.employeeName ?? event.resourceName ?? event.clientName ?? ''
   const isEmployee = event.employeeId != null
   const user = {
     user_id: event.employeeId,

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { createSupabaseMock, makeQuery } from './helpers/supabaseMock'
-import ExternalResourcesView from '../components/empresa/ExternalResourcesView'
+import ExternalResourcesView, { formatBirthday } from '../components/empresa/ExternalResourcesView'
 
 // ── Mock supabase ─────────────────────────────────────────────────────────────
 let MOCK_RESOURCES = []
@@ -21,6 +21,7 @@ beforeEach(() => {
       id: 'r1',
       full_name: 'Alan Puentes',
       roles: ['grabacion'],
+      birth_date: '1995-03-12',
       deleted_at: null,
       company_id: 'co-1',
     },
@@ -43,6 +44,48 @@ describe('ExternalResourcesView', () => {
     expect(screen.getByText('David Martinez')).toBeInTheDocument()
     expect(screen.getByText('Grabación (foto/video)')).toBeInTheDocument()
     expect(screen.getByText('Ads')).toBeInTheDocument()
+  })
+
+  it('muestra el cumpleaños del recurso en su tarjeta', async () => {
+    render(<ExternalResourcesView companyId="co-1" />)
+    await waitFor(() => expect(screen.getByText('Alan Puentes')).toBeInTheDocument())
+    expect(screen.getByText(/12 de marzo/)).toBeInTheDocument()
+  })
+
+  it('formatBirthday usa el MM-DD sin desfase de zona horaria', () => {
+    expect(formatBirthday('1995-03-01')).toBe('1 de marzo')
+    expect(formatBirthday('2000-12-31')).toBe('31 de diciembre')
+    expect(formatBirthday(null)).toBeNull()
+    expect(formatBirthday('')).toBeNull()
+  })
+
+  it('al editar envía la fecha de cumpleaños junto al resto de campos', async () => {
+    const user = userEvent.setup()
+    const updateFn = vi.fn(() => ({
+      eq: () => ({
+        select: () => ({
+          single: () => Promise.resolve({ data: MOCK_RESOURCES[0], error: null }),
+        }),
+      }),
+    }))
+    const { supabase } = await import('../supabase')
+    supabase.from.mockImplementation((table) => {
+      if (table !== 'external_resources') return makeQuery([])
+      const q = makeQuery(MOCK_RESOURCES)
+      q.update = updateFn
+      return q
+    })
+
+    render(<ExternalResourcesView companyId="co-1" />)
+    await waitFor(() => expect(screen.getByText('Alan Puentes')).toBeInTheDocument())
+    await user.click(screen.getAllByRole('button', { name: 'Editar' })[0])
+    expect(screen.getByText('Fecha de cumpleaños')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(updateFn).toHaveBeenCalled())
+    expect(updateFn).toHaveBeenCalledWith(
+      expect.objectContaining({ full_name: 'Alan Puentes', birth_date: '1995-03-12' }),
+    )
   })
 
   it('crea un recurso externo nuevo con los roles seleccionados', async () => {

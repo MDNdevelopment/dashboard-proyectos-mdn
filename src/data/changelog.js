@@ -12,6 +12,8 @@ export const CHANGELOG = [
     version: '1.2.0',
     title: 'Mejoras en Campañas y Empresa',
     changes: [
+      'Corregido en Evaluaciones: el indicador de arrastre de un mes ya pasado contaba como atrasadas las tareas que vencieron después de ese mes. Ahora se mide contra la fecha de la evaluación, y el puntaje de un mes evaluado no cambia con el paso de los días.',
+      'Empresa → Empleados → Recursos externos: ahora puedes cargar la fecha de cumpleaños de cada recurso externo. Se ve en su tarjeta, aparece en el calendario «Fechas del equipo y clientes» del Inicio y ese día llega un aviso en MAPPI a todo el equipo.',
       'Los reportes mensuales ahora se pueden editar durante todo el día 15: se cierran solos a la medianoche, al terminar ese día, y ya no en la mañana del 15. El recordatorio también llega el día 15 para avisar que es el último día.',
       'En Pautas → Semana ahora también aparece el domingo: la semana va de lunes a domingo, así las pautas que se graban un domingo se ven en la grilla, en la ocupación del estudio y en las pautas por semana de cada persona.',
       'En Reportes → Finanzas, cada gasto operativo tiene ahora su propia casilla de fecha, al lado de la marca: se elige en el calendario (que abre en el mes del reporte) o se escribe, y siempre queda en el mismo formato (día/mes/año). Ya no hace falta ponerla en la justificación. Al pasar al mes siguiente, los gastos se copian sin fecha.',

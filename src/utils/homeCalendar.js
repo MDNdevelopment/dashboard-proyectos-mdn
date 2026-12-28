@@ -3,7 +3,8 @@
  * mes visible, dos dominios: cumpleaños/aniversario de ingreso del equipo MDN (reutiliza
  * `buildEmployeeCalendarEvents` de `employeeCalendar.js` — sin fin de período de prueba
  * ni vacaciones, eso se queda exclusivo de Empresa → Empleados) y tres fechas de clientes
- * (aniversario empresa, cliente MDN desde, cumpleaños de contacto). No toca Supabase.
+ * (aniversario empresa, cliente MDN desde, cumpleaños de contacto), más el cumpleaños de
+ * los recursos externos (`external_resources.birth_date`). No toca Supabase.
  *
  * Regla dura (heredada de employeeCalendar.js): aritmética de strings sobre 'yyyy-MM-dd',
  * nunca `new Date('yyyy-MM-dd')` (UTC−4 resta un día). Se cumple porque toda la proyección
@@ -51,6 +52,13 @@ export const EVENT_TYPES = {
     iconColor: 'text-teal-700',
     order: 4,
   },
+  external_resource_birthday: {
+    label: 'Cumpleaños de recurso externo',
+    dot: 'bg-orange-500',
+    pill: 'bg-orange-50 text-orange-700 border-orange-200',
+    iconColor: 'text-orange-700',
+    order: 5,
+  },
 }
 
 /**
@@ -59,8 +67,15 @@ export const EVENT_TYPES = {
  * `clients`: filas de `metric_clients` ya filtradas a no archivadas. Todo empleado logueado ve
  * las fechas de todos los clientes, sin importar su línea (antes se filtraba por membresía de
  * línea vía `canSeeClientDates`, quitado a propósito).
+ * `externalResources`: filas de `external_resources`; se ignoran las archivadas.
  */
-export function buildHomeCalendarEvents({ employees = [], clients = [], year, month }) {
+export function buildHomeCalendarEvents({
+  employees = [],
+  clients = [],
+  externalResources = [],
+  year,
+  month,
+}) {
   const { startKey, endKey } = monthGridRange(year, month)
 
   // Equipo: mismo cálculo que Empresa → Empleados, sin vacaciones (vacations: []) — sus
@@ -144,13 +159,30 @@ export function buildHomeCalendarEvents({ employees = [], clients = [], year, mo
     }
   }
 
-  const events = [...teamEvents, ...clientEvents]
+  // Recursos externos: el año de `birth_date` puede no ser real, así que no se calcula edad.
+  const resourceEvents = []
+  for (const resource of externalResources) {
+    if (resource.deleted_at || !resource.birth_date) continue
+    for (const dateKey of projectRecurringDate(resource.birth_date, startKey, endKey)) {
+      resourceEvents.push({
+        id: `external_resource_birthday:${resource.id}:${dateKey}`,
+        dateKey,
+        type: 'external_resource_birthday',
+        resourceId: resource.id,
+        resourceName: resource.full_name,
+        label: `Cumpleaños de ${resource.full_name} (recurso externo)`,
+        detail: null,
+      })
+    }
+  }
+
+  const events = [...teamEvents, ...clientEvents, ...resourceEvents]
   events.sort((a, b) => {
     if (a.dateKey !== b.dateKey) return a.dateKey < b.dateKey ? -1 : 1
     const orderDiff = EVENT_TYPES[a.type].order - EVENT_TYPES[b.type].order
     if (orderDiff !== 0) return orderDiff
-    const nameA = a.employeeName ?? a.clientName ?? ''
-    const nameB = b.employeeName ?? b.clientName ?? ''
+    const nameA = a.employeeName ?? a.resourceName ?? a.clientName ?? ''
+    const nameB = b.employeeName ?? b.resourceName ?? b.clientName ?? ''
     return nameA.localeCompare(nameB)
   })
 

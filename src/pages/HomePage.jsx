@@ -15,6 +15,7 @@ import {
   loadCompanyUsers,
 } from '../components/metricas/metricsApi'
 import { loadMeetings } from '../components/reuniones/meetingsApi'
+import { loadExternalResources } from '../components/pautas/externalResourcesApi'
 import { fmtTime12 } from '../utils/formatDate'
 import { activeEmployees } from '../lib/employees'
 import { calcTotal, sumScore, monthLineScore } from '../utils/metricsScore'
@@ -415,6 +416,7 @@ export default function HomePage() {
   // Empleados de la empresa. Se usan para el nombre/avatar de "Mis reuniones" y para
   // derivar los cumpleaños/aniversarios de hoy del bloque "Fechas del equipo y clientes".
   const [companyEmployees, setCompanyEmployees] = useState([])
+  const [externalResources, setExternalResources] = useState([])
   // Set de user_id activos (no archivados) de la empresa — usado para excluir
   // empleados dados de baja de los conteos (KPI de empresa y de línea).
   const [activeEmployeeIds, setActiveEmployeeIds] = useState(null)
@@ -515,6 +517,11 @@ export default function HomePage() {
       if (cancelled) return
       setCompanyEmployees(data ?? [])
     })
+    // Cumpleaños de recursos externos para el mismo calendario.
+    loadExternalResources(userProfile.company_id).then(({ data }) => {
+      if (cancelled) return
+      setExternalResources(data ?? [])
+    })
     return () => {
       cancelled = true
     }
@@ -587,6 +594,7 @@ export default function HomePage() {
   const homeCalEvents = buildHomeCalendarEvents({
     employees: activeEmployees(companyEmployees),
     clients,
+    externalResources,
     year: calMonth.year,
     month: calMonth.month,
   })

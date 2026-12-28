@@ -89,6 +89,7 @@ export default function EventTypeIcon({ type, size = 11, className = '' }) {
         </svg>
       )
     case 'client_contact_birthday':
+    case 'external_resource_birthday':
       // Pastel con 3 velas (mismo dibujo que 'birthday', color propio vía iconColor)
       return (
         <svg {...props}>
