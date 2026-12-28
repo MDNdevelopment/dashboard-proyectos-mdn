@@ -1,16 +1,18 @@
 /**
  * Lógica pura de fechas para el cierre automático de reportes mensuales
- * (ver ARQUITECTURA.md §2.5). El reporte del mes anterior se cierra solo el
- * día `CLOSURE_DAY` del mes en curso (cron `enqueue-metric-report-closures`);
- * entre el día 10 y ese día las jefas de línea reciben un aviso diario.
+ * (ver docs/arquitectura/metricas.md). El reporte del mes anterior se puede
+ * editar hasta el final del día `CLOSURE_DAY` del mes en curso: el cron
+ * `enqueue-metric-report-closures` lo cierra a las 00:05 (Caracas) del día
+ * siguiente. Del día 10 al `CLOSURE_DAY` las jefas reciben un aviso diario.
  *
  * Todo acá es puro y recibe `now` inyectable — mismo estilo que
  * `isReportFrozen` en `reportPeriod.js` — para poder testear cruces de año y
  * casos borde sin mockear el reloj.
  */
 
+/** Último día editable: el reporte se cierra al terminar este día. */
 export const CLOSURE_DAY = 15
-/** Primer día del mes en que se avisa a la jefa (del día 10 al 14; el 15 se cierra). */
+/** Primer día del mes en que se avisa a la jefa (del día 10 al CLOSURE_DAY). */
 export const REMINDER_START_DAY = 10
 
 /** Periodo que se está por cerrar: el mes calendario anterior a `now`. */
@@ -27,7 +29,7 @@ export function isClosureWindow(now = new Date()) {
   return day >= REMINDER_START_DAY && day <= CLOSURE_DAY
 }
 
-/** Días que faltan para el cierre automático. 0 el mismo día del cierre. */
+/** Días que faltan para el cierre automático. 0 el último día (cierra esa medianoche). */
 export function daysLeftToClose(now = new Date()) {
   const day = now.getUTCDate()
   return Math.max(0, CLOSURE_DAY - day)

@@ -1,5 +1,5 @@
 /**
- * Tests del modal de recordatorio de cierre de reportes (días 1-5 del mes):
+ * Tests del modal de recordatorio de cierre de reportes (días 10 al 15 del mes):
  * - No renderiza nada si `show` es false.
  * - Con líneas pendientes, muestra una fila por línea con link al mes correcto.
  * - "Después" llama a onClose (dismiss), que persiste la fecha vista.
@@ -59,9 +59,15 @@ describe('ReportCloseReminderModal', () => {
     expect(link).toHaveAttribute('href', '/reportes/linea/line-1?tab=operaciones&year=2026&month=8')
   })
 
-  it('el título indica "cierra hoy" cuando daysLeft es 0', () => {
+  it('el último día (daysLeft 0) avisa que cierra a medianoche, no antes', () => {
     renderModal({ daysLeft: 0 })
-    expect(screen.getByText('Tu reporte cierra hoy')).toBeInTheDocument()
+    expect(screen.getByText('Tu reporte cierra hoy a medianoche')).toBeInTheDocument()
+    expect(screen.getByText(/Hoy es el último día para editarlo/)).toBeInTheDocument()
+  })
+
+  it('antes del último día dice que cierra al terminar el día 15', () => {
+    renderModal({ daysLeft: 3 })
+    expect(screen.getByText(/cierra al terminar el día 15/)).toBeInTheDocument()
   })
 
   it('"Después" llama a onClose', async () => {

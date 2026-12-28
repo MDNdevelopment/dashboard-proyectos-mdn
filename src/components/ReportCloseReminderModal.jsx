@@ -43,8 +43,8 @@ export default function ReportCloseReminderModal({ show, pending, period, daysLe
   const monthLabel = MONTHS[period.month - 1]
   const title =
     daysLeft === 0
-      ? 'Tu reporte cierra hoy'
-      : `Tu reporte de ${monthLabel} cierra el día ${CLOSURE_DAY}`
+      ? 'Tu reporte cierra hoy a medianoche'
+      : `Tu reporte de ${monthLabel} cierra al terminar el día ${CLOSURE_DAY}`
 
   return (
     <div
@@ -63,7 +63,7 @@ export default function ReportCloseReminderModal({ show, pending, period, daysLe
           <h2 className="text-[18px] font-semibold text-[#111] tracking-[-0.01em]">{title}</h2>
           <p className="text-[14px] text-[#999] mt-0.5">
             {daysLeft === 0
-              ? 'Hoy se cierra automáticamente, tal como esté.'
+              ? 'Hoy es el último día para editarlo: a medianoche se cierra automáticamente, tal como esté.'
               : `Se cierra automáticamente en ${daysLeft} día${daysLeft === 1 ? '' : 's'} si no lo marcás como listo antes.`}
           </p>
         </div>
