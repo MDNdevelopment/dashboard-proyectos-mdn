@@ -99,8 +99,8 @@ Catálogo del estado actual. Leyenda FK: `──→` FK declarada · `··→` r
 - RLS: SELECT autenticados; escritura `user_can('audiovisual.coordina') OR (auth.uid()::text = any(av_pautas.recurso_ids) de la pauta referenciada)`. Realtime.
 
 ### `external_resources`
-- Recursos externos (no empleados): `id, company_id, full_name, roles text[] ⊆{grabacion,edicion,ads}, deleted_at, created_at`. Sin FK a `users` (a propósito; no aparecen en Tareas, Líneas ni Evaluaciones).
-- RLS `for all to authenticated using(true) with check(true)`. Sin realtime. Usada en Pautas (`AudiovisualView.jsx`); gestión en Empresa → Empleados (`ExternalResourcesView.jsx`).
+- Recursos externos (no empleados): `id, company_id, full_name, roles text[] ⊆{grabacion,edicion,ads}, birth_date date (opcional), deleted_at, created_at`. Sin FK a `users` (a propósito; no aparecen en Tareas, Líneas ni Evaluaciones).
+- RLS `for all to authenticated using(true) with check(true)`. Sin realtime. Usada en Pautas (`AudiovisualView.jsx`); gestión en Empresa → Empleados (`ExternalResourcesView.jsx`). `birth_date` alimenta el calendario del Inicio y el aviso `external_resource_birthday` (`notificaciones.md`).
 
 ### `company_subscriptions`
 - Servicios recurrentes que paga la agencia (Empresa → Suscripciones): `id, company_id, name, category (keys de CATEGORIAS_GASTO; default 'conectividad', ya no se pide en la UI), service_type ('ia'|'imagen'|'video'|'diseno'|'almacenamiento'|'loyalty'|'otro', default 'otro'; 'loyalty' va aparte del reparto por team), amount, currency ('USD'|'Bs'|'EUR'), frequency ('mensual'|'trimestral'|'anual'), billing_day 1-31 (nullable: fecha por confirmar), billing_month (obligatorio solo si hay billing_day y no es mensual), card_last4 (^\d{4}$), owner_user_id→users, account_email, url, status ('activa'|'pausada'|'cancelada'), start_date, cancelled_at, comment, created_by, created_at, updated_at`. No guarda número completo de tarjeta ni contraseñas.

@@ -45,6 +45,13 @@ describe('externalResourcesApi sanitize', () => {
     expect(updateSpy).toHaveBeenCalledWith({ roles: ['edicion'] })
   })
 
+  it('persiste birth_date y convierte la fecha vacía en null', async () => {
+    await updateExternalResource('r1', { birth_date: '1995-03-12' })
+    expect(updateSpy).toHaveBeenCalledWith({ birth_date: '1995-03-12' })
+    await updateExternalResource('r1', { birth_date: '' })
+    expect(updateSpy).toHaveBeenLastCalledWith({ birth_date: null })
+  })
+
   it('deleteExternalResource hace soft delete (set deleted_at), no borra físico', async () => {
     await deleteExternalResource('r1')
     expect(updateSpy).toHaveBeenCalledWith(

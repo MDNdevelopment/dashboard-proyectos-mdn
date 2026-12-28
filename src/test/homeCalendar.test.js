@@ -28,7 +28,7 @@ function client(overrides = {}) {
 }
 
 describe('EVENT_TYPES', () => {
-  it('define los 5 tipos con label/dot/pill/iconColor/order', () => {
+  it('define los 6 tipos con label/dot/pill/iconColor/order', () => {
     const keys = Object.keys(EVENT_TYPES)
     expect(keys).toEqual([
       'birthday',
@@ -36,6 +36,7 @@ describe('EVENT_TYPES', () => {
       'client_anniversary',
       'client_mdn_anniversary',
       'client_contact_birthday',
+      'external_resource_birthday',
     ])
     keys.forEach((k) => {
       expect(EVENT_TYPES[k]).toHaveProperty('label')
@@ -173,5 +174,63 @@ describe('buildHomeCalendarEvents — orden', () => {
     })
     const day = events.filter((e) => e.dateKey === '2026-03-05')
     expect(day.map((e) => e.type)).toEqual(['birthday', 'client_anniversary'])
+  })
+})
+
+describe('buildHomeCalendarEvents — recursos externos', () => {
+  function resource(overrides = {}) {
+    return { id: 'r1', full_name: 'Alan Puentes', birth_date: null, deleted_at: null, ...overrides }
+  }
+
+  it('proyecta el cumpleaños del recurso externo en el mes visible, sin calcular edad', () => {
+    const events = buildHomeCalendarEvents({
+      externalResources: [resource({ birth_date: '1995-03-12' })],
+      year: 2026,
+      month: 3,
+    })
+    const ev = events.find((e) => e.type === 'external_resource_birthday')
+    expect(ev).toMatchObject({
+      dateKey: '2026-03-12',
+      resourceId: 'r1',
+      resourceName: 'Alan Puentes',
+      label: 'Cumpleaños de Alan Puentes (recurso externo)',
+    })
+  })
+
+  it('ignora recursos archivados o sin fecha', () => {
+    const events = buildHomeCalendarEvents({
+      externalResources: [
+        resource({ id: 'r1', birth_date: '1995-03-12', deleted_at: '2026-01-01T00:00:00Z' }),
+        resource({ id: 'r2', birth_date: null }),
+      ],
+      year: 2026,
+      month: 3,
+    })
+    expect(events.filter((e) => e.type === 'external_resource_birthday')).toHaveLength(0)
+  })
+
+  it('no aparece fuera de su mes', () => {
+    const events = buildHomeCalendarEvents({
+      externalResources: [resource({ birth_date: '1995-08-20' })],
+      year: 2026,
+      month: 3,
+    })
+    expect(events.filter((e) => e.type === 'external_resource_birthday')).toHaveLength(0)
+  })
+
+  it('se ordena después de las fechas del equipo y de clientes del mismo día', () => {
+    const events = buildHomeCalendarEvents({
+      employees: [emp({ birth_date: '1990-03-05' })],
+      clients: [client({ anniversary_date: '2010-03-05' })],
+      externalResources: [resource({ birth_date: '1995-03-05' })],
+      year: 2026,
+      month: 3,
+    })
+    const day = events.filter((e) => e.dateKey === '2026-03-05')
+    expect(day.map((e) => e.type)).toEqual([
+      'birthday',
+      'client_anniversary',
+      'external_resource_birthday',
+    ])
   })
 })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createExternalResource, updateExternalResource } from '../pautas/externalResourcesApi'
+import DateInput from '../common/DateInput'
 
 export const ROLE_OPTIONS = [
   { key: 'grabacion', label: 'Grabación (foto/video)' },
@@ -10,12 +11,14 @@ export const ROLE_OPTIONS = [
 /**
  * Crear/editar un recurso externo (patrón ProjectModal/EmployeeModal: `resource` null =
  * crear, objeto = editar). A diferencia de un empleado, no tiene email/departamento/nivel
- * de acceso — solo nombre y los roles que determinan en qué pickers de Pautas aparece.
+ * de acceso — solo nombre, los roles que determinan en qué pickers de Pautas aparece y su
+ * cumpleaños (opcional; sale en el calendario del Inicio y como aviso del día).
  */
 export default function ExternalResourceModal({ companyId, resource, onClose, onSaved }) {
   const isEdit = resource != null
   const [fullName, setFullName] = useState(resource?.full_name ?? '')
   const [roles, setRoles] = useState(resource?.roles ?? [])
+  const [birthDate, setBirthDate] = useState(resource?.birth_date ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
 
@@ -30,7 +33,7 @@ export default function ExternalResourceModal({ companyId, resource, onClose, on
     }
     setSaving(true)
     setError(null)
-    const fields = { full_name: fullName.trim(), roles }
+    const fields = { full_name: fullName.trim(), roles, birth_date: birthDate || null }
     const { data, error: err } = isEdit
       ? await updateExternalResource(resource.id, fields)
       : await createExternalResource(companyId, fields)
@@ -74,6 +77,16 @@ export default function ExternalResourceModal({ companyId, resource, onClose, on
               placeholder="Ej. Alan Puentes"
               autoFocus
             />
+          </div>
+
+          <div>
+            <label className="block text-[11.5px] font-mono uppercase tracking-wide text-[#999] mb-1">
+              Fecha de cumpleaños
+            </label>
+            <DateInput value={birthDate} onChange={setBirthDate} />
+            <p className="text-[12px] text-[#999] mt-1">
+              Opcional. Aparece en el calendario del Inicio y avisa a todo el equipo ese día.
+            </p>
           </div>
 
           <div>

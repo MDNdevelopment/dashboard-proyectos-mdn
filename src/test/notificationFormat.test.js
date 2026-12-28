@@ -151,6 +151,18 @@ describe('notifRoute', () => {
     ).toBe('/empresa/clientes')
   })
 
+  it('external_resource_birthday: icono, etiqueta y ruta a /empresa/empleados', () => {
+    expect(notifIcon('external_resource_birthday')).toBe('🎂')
+    expect(notifLabel('external_resource_birthday')).toBe('Cumpleaños de recurso externo')
+    expect(
+      notifRoute({
+        type: 'external_resource_birthday',
+        entity_type: 'external_resource',
+        entity_id: 'r1',
+      }),
+    ).toBe('/empresa/empleados')
+  })
+
   it('routes employee entity types to /empresa/empleados', () => {
     expect(
       notifRoute({ type: 'employee_birthday', entity_type: 'employee', entity_id: 'u1' }),

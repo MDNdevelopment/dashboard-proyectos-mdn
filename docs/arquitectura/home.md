@@ -30,9 +30,10 @@ Página visible a cualquier autenticado (sin `RequireModule`); cada widget se ga
 
 ### Fechas del equipo y clientes
 - Debajo del panel de bienvenida; calendario mensual navegable calcado de `empresa/EmployeeDatesCalendar.jsx`/`EmployeeDayEventsModal.jsx` (grid, pills, puntos móvil, leyenda).
-- 5 tipos de evento:
+- 6 tipos de evento:
   - Equipo MDN: `birthday`/`anniversary` vía `buildEmployeeCalendarEvents` (`employeeCalendar.js`) filtrado; **sin** fin de prueba ni vacaciones (exclusivo de Empresa → Empleados).
   - Clientes (`metric_clients`): `client_anniversary` (`anniversary_date`, "Aniversario empresa"), `client_mdn_anniversary` (`mdn_since`, "Cliente MDN desde"), `client_contact_birthday` (`contacts[].birth_day/birth_month`). Labels de `ClientModal.jsx`/`ClientFichaContent.jsx`.
+  - Recursos externos (`external_resources`, no archivados): `external_resource_birthday` (`birth_date`, sin edad: el año puede no ser real). Se cargan con `loadExternalResources`.
 - Calculado en cliente; reutiliza `monthGridRange`/`projectRecurringDate` de `employeeCalendar.js`. **No** lee `notifications` (funciona aunque el cron §2.9 falle).
 - **Sin restricción de línea**: todo empleado ve fechas de todos los clientes. Difiere a propósito de `notif_client_recipients()` (§2.9: miembros de línea + nivel 4). No existe capability para esto.
 - `users`/`lines`/`clients` se cargan para cualquier logueado; `lines` no la usa el calendario sino la salud/conteos de línea.

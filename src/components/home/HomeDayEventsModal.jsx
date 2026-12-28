@@ -67,13 +67,13 @@ export default function HomeDayEventsModal({ date, events, onClose }) {
 }
 
 /**
- * Un evento es de empleado (`employeeId`/`employeeName`) o de cliente (`clientId`/
- * `clientName`) — nunca ambos. El avatar (foto o iniciales) solo aplica a personas del
+ * Un evento es de empleado (`employeeId`/`employeeName`), de recurso externo
+ * (`resourceId`/`resourceName`) o de cliente (`clientId`/`clientName`) — nunca más de uno. El avatar (foto o iniciales) solo aplica a personas del
  * equipo; las marcas/clientes no tienen foto ni círculo de iniciales.
  */
 function EventRow({ event }) {
   const meta = EVENT_TYPES[event.type]
-  const name = event.employeeName ?? event.clientName ?? ''
+  const name = event.employeeName ?? event.resourceName ?? event.clientName ?? ''
   const isEmployee = event.employeeId != null
   const user = {
     user_id: event.employeeId,

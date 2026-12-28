@@ -21,6 +21,7 @@ export function notifIcon(type) {
     client_mdn_anniversary: '🤝',
     client_contact_birthday: '🎂',
     employee_birthday: '🎂',
+    external_resource_birthday: '🎂',
     employee_mdn_anniversary: '🎊',
     meeting_invite: '📅',
     meeting_reminder_day: '📅',
@@ -53,6 +54,7 @@ export function notifLabel(type) {
     client_mdn_anniversary: 'Aniversario MDN',
     client_contact_birthday: 'Cumpleaños de contacto',
     employee_birthday: 'Cumpleaños',
+    external_resource_birthday: 'Cumpleaños de recurso externo',
     employee_mdn_anniversary: 'Aniversario MDN',
     meeting_invite: 'Reunión agendada',
     meeting_reminder_day: 'Recordatorio de reunión',
@@ -123,7 +125,9 @@ export function notifRoute(notif) {
   if (type === 'campaign_due_soon' && entity_id) return `/ads?campaignId=${entity_id}`
   if (entity_type === 'campaign' || entity_type === 'ad') return '/ads'
   if (entity_type === 'client') return '/empresa/clientes'
-  if (entity_type === 'employee') return '/empresa/empleados'
+  if (entity_type === 'employee' || entity_type === 'external_resource') {
+    return '/empresa/empleados'
+  }
   return '/'
 }
 
