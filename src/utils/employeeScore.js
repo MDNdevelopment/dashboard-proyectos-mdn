@@ -16,7 +16,6 @@
  */
 import {
   isClosed,
-  isLate,
   isBlocked,
   parseD,
   today,
@@ -206,9 +205,17 @@ function isDraggedAt(task, monthIdx) {
   return due === null || due <= monthIdx
 }
 
+/** Tarea abierta vencida respecto de `hoy` (la fecha de la evaluación, no el reloj real:
+ * `isLate` de tareas/constants usa la fecha actual y haría variar un mes ya evaluado). */
+function isLateAt(task, hoy) {
+  const due = parseD(task.due_date)
+  return due !== null && due < hoy
+}
+
 /** Penaliza tareas arrastradas de meses anteriores o paralizadas. 0% → 1.0, ≥50% → 0. */
 export function calcArrastre(ctx) {
   const { userId, monthIdx, tasks } = ctx
+  const hoy = ctx.today ?? today()
   const abiertas = (tasks ?? []).filter(
     (t) => (t.assignee_ids ?? []).includes(userId) && !isClosed(t),
   )
@@ -217,7 +224,7 @@ export function calcArrastre(ctx) {
     return result('arrastre', { aplica: false, pct: null, unidades: 0, detalle: {} })
 
   const problematicas = abiertas.filter(
-    (t) => isDraggedAt(t, monthIdx) || isBlocked(t) || isLate(t),
+    (t) => isDraggedAt(t, monthIdx) || isBlocked(t) || isLateAt(t, hoy),
   ).length
   const ratio = problematicas / unidades
   const pct = Math.max(0, 1 - ratio / 0.5)
